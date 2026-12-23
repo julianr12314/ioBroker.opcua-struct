@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "news": {
+      "0.3.0": {
+        "de": "Baum besser lesbar: farbige Werte, Typ-Spalte, getönte Zeilen; Kommentar-Spalte nur bei eigenen Kommentaren",
+        "en": "Easier to read tree: coloured values, type column, striped rows; comment column only for own comments"
+      },
       "0.2.0": {
         "de": "Auswahl-Seite mit aktuellem Wert und Kommentar; Kommentar wird als Beschreibung übernommen; kein Pfeil ohne Unterpunkte",
         "en": "Selection page shows current value and comment; comment is stored as description; no arrow without children"

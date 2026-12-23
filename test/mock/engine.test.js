@@ -83,7 +83,8 @@ describe('Adapter-Logik gegen Test-Server', () => {
     it('liefert dem Baum Wert, Kommentar und ob etwas darunter liegt', async () => {
         const db = await listChildren(client, adapter.config.selection[0].nodeId);
         const by = name => db.find(c => c.name === name);
-        expect(by('Gesamt_F')).to.include({ hasChildren: false, value: '49.98' });
+        expect(by('Gesamt_F')).to.include({ hasChildren: false, value: '49.98', type: 'LReal' });
+        expect([by('Werte').type, by('Motor').type, by('Paket').type, by('Name').type]).to.deep.equal(['Array', 'Struct', 'Struct', 'String']);
         expect(by('Werte')).to.include({ hasChildren: false, value: '[1, 2, 3, 4]' });
         expect(by('Motor')).to.include({ hasChildren: true, value: '', comment: 'Pumpenmotor' });
         const motor = await listChildren(client, by('Motor').nodeId);

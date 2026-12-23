@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-23)
+
+- Auswahl-Baum besser lesbar: Werte größer und farbig (true grün, false grau, Zahlen blau)
+- Neue Spalte mit dem Datentyp (Bool, Int, Real, Struct, Array …)
+- Abwechselnd getönte Zeilen, Zeile unter der Maus hervorgehoben, Structs und Arrays fett
+- Schmalere Tabelle (Größe unten rechts mit der Maus veränderbar), Kopfzeile bleibt beim Scrollen stehen
+- Kommentar-Spalte erscheint nur noch, wenn eigene Variablen Kommentare haben
+
 ## 0.2.0 (2026-12-23)
 
 - Auswahl-Seite: aktueller Wert rechts im Baum, wird alle 3 Sekunden aufgefrischt (nur sichtbare Zeilen, ohne Abos)

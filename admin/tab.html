@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>OPC UA Struct</title>
 <style>
-  :root { --bg:#fff; --fg:#222; --muted:#78909c; --line:#cfd8dc; --input:#fff; --inputb:#b0bec5; --btn:#eceff1; --bar:#e3f2fd; --ok:#2e7d32; --err:#c62828; }
-  body.dark { --bg:#121a26; --fg:#e6edf3; --muted:#8fa3b0; --line:#2c3a4a; --input:#1c2735; --inputb:#3a4b5e; --btn:#27384a; --bar:#173452; --ok:#66bb6a; --err:#ef5350; color-scheme: dark; }
+  :root { --bg:#fff; --fg:#222; --muted:#78909c; --line:#cfd8dc; --input:#fff; --inputb:#b0bec5; --btn:#eceff1; --bar:#e3f2fd; --ok:#2e7d32; --err:#c62828; --accent:#1565c0; --stripe:#f4f7f9; }
+  body.dark { --bg:#121a26; --fg:#e6edf3; --muted:#8fa3b0; --line:#2c3a4a; --input:#1c2735; --inputb:#3a4b5e; --btn:#27384a; --bar:#173452; --ok:#66bb6a; --err:#ef5350; --accent:#64b5f6; --stripe:#17212e; color-scheme: dark; }
   body { font: 14px sans-serif; margin: 0; padding: 12px; background: var(--bg); color: var(--fg); }
   h2 { margin: 0 0 8px; } h3 { margin: 14px 0 6px; font-size: 15px; }
   select, button { font: 13px sans-serif; background: var(--input); color: var(--fg); border: 1px solid var(--inputb); border-radius: 3px; padding: 3px; }
@@ -14,15 +14,27 @@
   button:disabled { opacity: .5; cursor: default; }
   .cols { display: flex; flex-wrap: wrap; gap: 16px; }
   .col { flex: 1 1 420px; min-width: 0; }
-  .col.wide { flex: 2 1 620px; }
-  #tree { border: 1px solid var(--line); border-radius: 4px; height: 65vh; overflow: auto; padding: 6px; }
-  .node, .head { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 2px 0; }
-  .head { font-weight: bold; border-bottom: 1px solid var(--line); padding: 2px 8px; }
-  .nm { flex: 0 0 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .cm { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-  .vl { flex: 0 0 22%; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; font-family: monospace; }
+  .col.wide { flex: 0 1 720px; }
+  .col.wide.comments { flex-basis: 1000px; }
+  #tree { border: 1px solid var(--line); border-radius: 8px; height: 68vh; overflow: auto; resize: both; max-width: 100%; font-size: 15px; }
+  .node, .head { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 0 12px; min-height: 34px; }
+  .node { border-bottom: 1px solid var(--line); }
+  .node.odd { background: var(--stripe); }
+  .node:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .head { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--inputb); color: var(--muted); font-size: 13px; font-weight: bold; }
+  .nm { flex: 1 1 0; min-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  .nm input { width: 16px; height: 16px; vertical-align: -3px; margin: 0 6px 0 0; }
+  .group .label { font-weight: bold; }
+  .cm { display: none; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
+  .comments .cm { display: block; }
+  .ty { flex: 0 0 68px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .vl { flex: 0 0 150px; overflow: hidden; text-overflow: ellipsis; text-align: right; font-weight: 600; font-size: 16px; }
+  .head .vl { font-size: 13px; }
+  .vl.on { color: var(--ok); }
+  .vl.off { color: var(--muted); font-weight: normal; }
+  .vl.num { color: var(--accent); }
   .tw { display: inline-block; width: 20px; text-align: center; cursor: pointer; user-select: none; }
-  .covered { color: var(--muted); }
+  .covered .label { color: var(--muted); }
   table { border-collapse: collapse; width: 100%; }
   td, th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; vertical-align: top; }
   td.p { word-break: break-all; }
@@ -38,11 +50,13 @@
 <div id="approve"><span id="approveText"></span> <button id="approveBtn" class="primary" data-i18n="approve">Anlegen bestätigen</button></div>
 <div id="msg"></div>
 <div class="cols">
-  <div class="col wide">
+  <div class="col wide" id="treeCol">
     <h3 data-i18n="server">Baum des Servers</h3>
     <button id="reload" data-i18n="reload">Neu laden</button>
-    <div class="head"><span class="nm">Name</span><span class="cm" data-i18n="comment">Kommentar</span><span class="vl" data-i18n="value">Wert</span></div>
-    <div id="tree"></div>
+    <div id="tree">
+      <div class="head"><span class="nm">Name</span><span class="cm" data-i18n="comment">Kommentar</span><span class="ty" data-i18n="type">Typ</span><span class="vl" data-i18n="value">Wert</span></div>
+      <div id="rows"></div>
+    </div>
   </div>
   <div class="col">
     <h3 data-i18n="selected">Ausgewählt</h3>
@@ -68,7 +82,7 @@
   var EN = {
     title: 'OPC UA Struct – selection', help: 'Everything you tick is resolved completely, down to the last element. Unticked items are not created.',
     approve: 'Confirm creation', server: 'Server tree', reload: 'Reload', selected: 'Selected', path: 'Path', group: 'Group', write: 'Write',
-    preview: 'Preview: how many data points?', save: 'Save', comment: 'Comment', value: 'Value'
+    preview: 'Preview: how many data points?', save: 'Save', comment: 'Comment', type: 'Type', value: 'Value'
   };
   var T = function (de, en) { return lang === 'de' ? de : en; };
   if (lang === 'en') {
@@ -107,7 +121,7 @@
   }
 
   function refreshChecks() {
-    Array.prototype.forEach.call(document.querySelectorAll('#tree .node'), function (n) {
+    Array.prototype.forEach.call(document.querySelectorAll('#rows .node'), function (n) {
       var path = JSON.parse(n.getAttribute('data-path'));
       var box = n.querySelector('input');
       var inh = covered(path);
@@ -146,20 +160,49 @@
     }
   }
 
+  // Wert anzeigen und je nach Typ einfärben
+  var NUMERIC = ['SInt', 'Byte', 'Int', 'UInt', 'DInt', 'UDInt', 'LInt', 'ULInt', 'Real', 'LReal'];
+  function showValue(cell, v) {
+    var type = cell.getAttribute('data-type'), cls = 'vl', text = v;
+    if (type === 'Bool' && (v === 'true' || v === 'false')) {
+      cls += v === 'true' ? ' on' : ' off';
+      text = (v === 'true' ? '● ' : '○ ') + v;
+    } else if (NUMERIC.indexOf(type) >= 0) {
+      cls += ' num';
+    }
+    cell.className = cls; cell.textContent = text; cell.title = v;
+  }
+
+  // Abwechselnd getönte Zeilen, nur über die sichtbaren gezählt
+  function isShown(node) {
+    for (var p = node.parentNode; p && p.id !== 'rows'; p = p.parentNode) {
+      if (p.style.display === 'none') { return false; }
+    }
+    return true;
+  }
+  function restripe() {
+    Array.prototype.filter.call(document.querySelectorAll('#rows .node'), isShown)
+      .forEach(function (n, i) { n.classList.toggle('odd', i % 2 === 1); });
+  }
+
   function addNode(container, item, path, depth) {
-    var row = el('div', { class: 'node', 'data-id': item.nodeId, 'data-path': JSON.stringify(path) });
-    var name = el('span', { class: 'nm', title: item.nodeId });
-    name.style.paddingLeft = (depth * 18) + 'px';
+    var row = el('div', { class: 'node' + (item.variable && item.hasChildren ? ' group' : ''), 'data-id': item.nodeId, 'data-path': JSON.stringify(path) });
+    var name = el('span', { class: 'nm', title: item.nodeId + (item.comment ? '\n' + item.comment : '') });
+    name.style.paddingLeft = (depth * 20) + 'px';
     // Pfeil nur, wenn darunter wirklich noch etwas kommt
     var tw = el('span', { class: 'tw' }, item.hasChildren ? '▸' : '');
     var box = el('input', { type: 'checkbox' });
     name.appendChild(tw); name.appendChild(box);
-    name.appendChild(el('span', {}, ' ' + (item.variable ? '◆ ' : '📁 ') + item.name));
+    name.appendChild(el('span', { class: 'label' }, (item.variable ? '' : '📁 ') + item.name));
     row.appendChild(name);
     row.appendChild(el('span', { class: 'cm', title: item.comment || '' }, item.comment || ''));
-    var value = el('span', { class: 'vl', title: item.value || '' }, item.value || '');
+    row.appendChild(el('span', { class: 'ty' }, item.type || ''));
+    var value = el('span', { class: 'vl', 'data-type': item.type || '' });
+    showValue(value, item.value || '');
     if (item.variable && !item.hasChildren) { value.setAttribute('data-value', item.nodeId); }
     row.appendChild(value);
+    // Kommentar-Spalte nur, wenn eigene Variablen Kommentare haben (nicht nur die Texte der Siemens-Systemordner)
+    if (item.variable && item.comment) { $('treeCol').classList.add('comments'); }
     var kids = el('div');
     var loaded = false, open = false;
     if (item.hasChildren) {
@@ -167,6 +210,7 @@
         open = !open;
         tw.textContent = open ? '▾' : '▸';
         kids.style.display = open ? '' : 'none';
+        restripe();
         if (open && !loaded) {
           loaded = true;
           kids.textContent = '…';
@@ -174,6 +218,7 @@
             kids.textContent = '';
             r.children.forEach(function (c) { addNode(kids, c, path.concat(c.name), depth + 1); });
             refreshChecks();
+            restripe();
           }).catch(function (e) { loaded = false; kids.textContent = ''; fail(e); });
         }
       };
@@ -196,30 +241,29 @@
   function refreshValues() {
     var next = function () { setTimeout(refreshValues, 3000); };
     var view = $('tree').getBoundingClientRect();
-    var cells = Array.prototype.filter.call(document.querySelectorAll('#tree [data-value]'), function (c) {
-      for (var p = c.parentNode; p && p.id !== 'tree'; p = p.parentNode) {
-        if (p.style.display === 'none') { return false; }
-      }
+    var cells = Array.prototype.filter.call(document.querySelectorAll('#rows [data-value]'), function (c) {
+      if (!isShown(c)) { return false; }
       var r = c.getBoundingClientRect();
       return r.bottom >= view.top && r.top <= view.bottom;
     }).slice(0, 500);
     if (document.hidden || !cells.length) { next(); return; }
     ask('values', { nodeIds: cells.map(function (c) { return c.getAttribute('data-value'); }) }).then(function (r) {
       cells.forEach(function (c) {
-        var v = r.values[c.getAttribute('data-value')] || '';
-        c.textContent = v; c.title = v;
+        showValue(c, r.values[c.getAttribute('data-value')] || '');
       });
       next();
     }).catch(function () { next(); });
   }
 
   function loadTree() {
-    var tree = $('tree');
+    var tree = $('rows');
+    $('treeCol').classList.remove('comments');
     tree.textContent = '…';
     ask('browse', {}).then(function (r) {
       tree.textContent = '';
       r.children.forEach(function (c) { addNode(tree, c, [c.name], 0); });
       refreshChecks();
+      restripe();
     }).catch(function (e) { tree.textContent = ''; fail(e); });
   }
 
