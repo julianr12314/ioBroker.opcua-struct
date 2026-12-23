@@ -58,7 +58,8 @@ async function startMockServer(port) {
     variable(db, 'Name', 'String', 'Linie 1');
     // Struct "Motor": Elemente als eigene Knoten, darin ein weiteres Struct
     const motor = variable(db, 'Motor', 'Int32', 0);
-    variable(motor, 'Drehzahl', 'Double', 1450);
+    motor.setDescription && motor.setDescription('Pumpenmotor');
+    variable(motor, 'Drehzahl', 'Double', 1450).setDescription('Istdrehzahl in 1/min');
     variable(motor, 'Strom', 'Float', 3.5);
     const grenzen = variable(motor, 'Grenzen', 'Int32', 0);
     variable(grenzen, 'Min', 'Int16', -5);

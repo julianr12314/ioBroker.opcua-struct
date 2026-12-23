@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "news": {
+      "0.2.0": {
+        "de": "Auswahl-Seite mit aktuellem Wert und Kommentar; Kommentar wird als Beschreibung übernommen; kein Pfeil ohne Unterpunkte",
+        "en": "Selection page shows current value and comment; comment is stored as description; no arrow without children"
+      },
       "0.1.0": {
         "de": "Erste Testversion: Structs, UDTs und Arrays bis zum einzelnen Element auflösen, Gruppen mit eigenem Intervall",
         "en": "First test version: resolve structs, UDTs and arrays down to single elements, groups with own intervals"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-23)
+
+- Auswahl-Seite: aktueller Wert rechts im Baum, wird alle 3 Sekunden aufgefrischt (nur sichtbare Zeilen, ohne Abos)
+- Auswahl-Seite: Kommentar der Variable (OPC-UA-Attribut „Description“) zwischen Name und Wert
+- Der Kommentar wird als Beschreibung (`common.desc`) in Datenpunkt bzw. Kanal übernommen; eigene Beschreibungen werden nicht überschrieben
+- Kein Pfeil mehr an Knoten, unter denen nichts kommt
+
 ## 0.1.0 (2026-12-23) – erste Testversion (Schritt 1)
 
 - Structs, UDTs und Arrays bis zum einzelnen Element in Datenpunkte auflösen

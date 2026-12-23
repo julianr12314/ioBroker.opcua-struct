@@ -14,8 +14,13 @@
   button:disabled { opacity: .5; cursor: default; }
   .cols { display: flex; flex-wrap: wrap; gap: 16px; }
   .col { flex: 1 1 420px; min-width: 0; }
+  .col.wide { flex: 2 1 620px; }
   #tree { border: 1px solid var(--line); border-radius: 4px; height: 65vh; overflow: auto; padding: 6px; }
-  .node { white-space: nowrap; padding: 2px 0; }
+  .node, .head { display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 2px 0; }
+  .head { font-weight: bold; border-bottom: 1px solid var(--line); padding: 2px 8px; }
+  .nm { flex: 0 0 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cm { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .vl { flex: 0 0 22%; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; font-family: monospace; }
   .tw { display: inline-block; width: 20px; text-align: center; cursor: pointer; user-select: none; }
   .covered { color: var(--muted); }
   table { border-collapse: collapse; width: 100%; }
@@ -33,9 +38,10 @@
 <div id="approve"><span id="approveText"></span> <button id="approveBtn" class="primary" data-i18n="approve">Anlegen bestätigen</button></div>
 <div id="msg"></div>
 <div class="cols">
-  <div class="col">
+  <div class="col wide">
     <h3 data-i18n="server">Baum des Servers</h3>
     <button id="reload" data-i18n="reload">Neu laden</button>
+    <div class="head"><span class="nm">Name</span><span class="cm" data-i18n="comment">Kommentar</span><span class="vl" data-i18n="value">Wert</span></div>
     <div id="tree"></div>
   </div>
   <div class="col">
@@ -62,7 +68,7 @@
   var EN = {
     title: 'OPC UA Struct – selection', help: 'Everything you tick is resolved completely, down to the last element. Unticked items are not created.',
     approve: 'Confirm creation', server: 'Server tree', reload: 'Reload', selected: 'Selected', path: 'Path', group: 'Group', write: 'Write',
-    preview: 'Preview: how many data points?', save: 'Save'
+    preview: 'Preview: how many data points?', save: 'Save', comment: 'Comment', value: 'Value'
   };
   var T = function (de, en) { return lang === 'de' ? de : en; };
   if (lang === 'en') {
@@ -142,27 +148,36 @@
 
   function addNode(container, item, path, depth) {
     var row = el('div', { class: 'node', 'data-id': item.nodeId, 'data-path': JSON.stringify(path) });
-    row.style.paddingLeft = (depth * 18) + 'px';
-    var tw = el('span', { class: 'tw' }, '▸');
+    var name = el('span', { class: 'nm', title: item.nodeId });
+    name.style.paddingLeft = (depth * 18) + 'px';
+    // Pfeil nur, wenn darunter wirklich noch etwas kommt
+    var tw = el('span', { class: 'tw' }, item.hasChildren ? '▸' : '');
     var box = el('input', { type: 'checkbox' });
-    var label = el('span', { title: item.nodeId }, ' ' + (item.variable ? '◆ ' : '📁 ') + item.name);
+    name.appendChild(tw); name.appendChild(box);
+    name.appendChild(el('span', {}, ' ' + (item.variable ? '◆ ' : '📁 ') + item.name));
+    row.appendChild(name);
+    row.appendChild(el('span', { class: 'cm', title: item.comment || '' }, item.comment || ''));
+    var value = el('span', { class: 'vl', title: item.value || '' }, item.value || '');
+    if (item.variable && !item.hasChildren) { value.setAttribute('data-value', item.nodeId); }
+    row.appendChild(value);
     var kids = el('div');
     var loaded = false, open = false;
-    tw.onclick = function () {
-      open = !open;
-      tw.textContent = open ? '▾' : '▸';
-      kids.style.display = open ? '' : 'none';
-      if (open && !loaded) {
-        loaded = true;
-        kids.textContent = '…';
-        ask('browse', { nodeId: item.nodeId }).then(function (r) {
-          kids.textContent = '';
-          if (!r.children.length) { tw.textContent = '·'; }
-          r.children.forEach(function (c) { addNode(kids, c, path.concat(c.name), depth + 1); });
-          refreshChecks();
-        }).catch(function (e) { loaded = false; kids.textContent = ''; fail(e); });
-      }
-    };
+    if (item.hasChildren) {
+      tw.onclick = function () {
+        open = !open;
+        tw.textContent = open ? '▾' : '▸';
+        kids.style.display = open ? '' : 'none';
+        if (open && !loaded) {
+          loaded = true;
+          kids.textContent = '…';
+          ask('browse', { nodeId: item.nodeId }).then(function (r) {
+            kids.textContent = '';
+            r.children.forEach(function (c) { addNode(kids, c, path.concat(c.name), depth + 1); });
+            refreshChecks();
+          }).catch(function (e) { loaded = false; kids.textContent = ''; fail(e); });
+        }
+      };
+    }
     box.onchange = function () {
       if (box.checked) {
         // Einträge darunter sind damit schon enthalten
@@ -173,9 +188,29 @@
       }
       setDirty(); renderSelection(); refreshChecks();
     };
-    row.appendChild(tw); row.appendChild(box); row.appendChild(label);
     container.appendChild(row);
     container.appendChild(kids);
+  }
+
+  // Aktuelle Werte: nur die gerade sichtbaren Zeilen, eine Leseanfrage alle 3 Sekunden, keine Abos
+  function refreshValues() {
+    var next = function () { setTimeout(refreshValues, 3000); };
+    var view = $('tree').getBoundingClientRect();
+    var cells = Array.prototype.filter.call(document.querySelectorAll('#tree [data-value]'), function (c) {
+      for (var p = c.parentNode; p && p.id !== 'tree'; p = p.parentNode) {
+        if (p.style.display === 'none') { return false; }
+      }
+      var r = c.getBoundingClientRect();
+      return r.bottom >= view.top && r.top <= view.bottom;
+    }).slice(0, 500);
+    if (document.hidden || !cells.length) { next(); return; }
+    ask('values', { nodeIds: cells.map(function (c) { return c.getAttribute('data-value'); }) }).then(function (r) {
+      cells.forEach(function (c) {
+        var v = r.values[c.getAttribute('data-value')] || '';
+        c.textContent = v; c.title = v;
+      });
+      next();
+    }).catch(function () { next(); });
   }
 
   function loadTree() {
@@ -233,7 +268,7 @@
   }
   socket = io.connect('/', { path: location.pathname.replace(/\/adapter\/.*$/, '') + '/socket.io' });
   var first = true;
-  socket.on('connect', function () { if (first) { first = false; loadState(true); } });
+  socket.on('connect', function () { if (first) { first = false; loadState(true); setTimeout(refreshValues, 3000); } });
   socket.on('connect_error', function () { msg(T('Keine Verbindung zum Admin-Server.', 'No connection to admin server.'), 'err'); });
 })();
 </script>

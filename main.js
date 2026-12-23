@@ -4,6 +4,7 @@ const utils = require('@iobroker/adapter-core');
 const path = require('node:path');
 const { OpcClient } = require('./lib/opcClient');
 const { Engine } = require('./lib/engine');
+const { listChildren, readValues } = require('./lib/browse');
 
 /** Nur erlaubte Felder der Auswahl speichern */
 function cleanSelection(list) {
@@ -114,20 +115,12 @@ class OpcuaStruct extends utils.Adapter {
             throw new Error('Keine Verbindung zum OPC-UA-Server. Adresse in den Instanz-Einstellungen prüfen.');
         }
         switch (obj.command) {
-            case 'browse': {
-                const nodeId = msg.nodeId || 'RootFolder';
-                const refs = (await this.client.browseMany([nodeId])).get(nodeId) || [];
-                this.reply(obj, {
-                    children: refs
-                        .filter(r => !r.referenceTypeId || r.referenceTypeId.toString() !== 'ns=0;i=46')
-                        .map(r => ({
-                            nodeId: r.nodeId.toString(),
-                            name: (r.displayName && r.displayName.text) || (r.browseName && r.browseName.name) || r.nodeId.toString(),
-                            variable: r.nodeClass === 2,
-                        })),
-                });
+            case 'browse':
+                this.reply(obj, { children: await listChildren(this.client, msg.nodeId || 'RootFolder') });
                 break;
-            }
+            case 'values':
+                this.reply(obj, { values: await readValues(this.client, (msg.nodeIds || []).slice(0, 500).map(String)) });
+                break;
             case 'preview':
                 this.reply(obj, await this.engine.preview(msg.selection));
                 break;

@@ -5,6 +5,7 @@ const { startMockServer } = require('./server');
 const { createFakeAdapter, waitFor } = require('./fakeAdapter');
 const { OpcClient } = require('../../lib/opcClient');
 const { Engine } = require('../../lib/engine');
+const { listChildren, readValues } = require('../../lib/browse');
 
 const quiet = { debug() {}, info() {}, warn() {}, error() {} };
 const DB = 'Objects.CPU.DataBlocksGlobal.DB_Test';
@@ -67,6 +68,28 @@ describe('Adapter-Logik gegen Test-Server', () => {
     it('übernimmt die Gruppe der tieferen Auswahl', () => {
         expect(engine.byId.get(`${DB}.Motor.Drehzahl`).group).to.equal('schnell');
         expect(engine.byId.get(`${DB}.Gesamt_F`).group).to.equal('standard');
+    });
+
+    it('übernimmt Kommentare, ohne eigene Beschreibungen zu überschreiben', async () => {
+        expect(obj('Motor.Drehzahl').common.desc).to.equal('Istdrehzahl in 1/min');
+        expect(obj('Motor').common.desc).to.equal('Pumpenmotor');
+        obj('Motor.Drehzahl').common.desc = 'Meine Notiz';
+        mock.data['Motor.Drehzahl#node'].setDescription('Neu aus TIA');
+        await engine.sync();
+        expect(obj('Motor.Drehzahl').common.desc).to.equal('Meine Notiz');
+        expect(obj('Motor.Drehzahl').native.comment).to.equal('Neu aus TIA');
+    });
+
+    it('liefert dem Baum Wert, Kommentar und ob etwas darunter liegt', async () => {
+        const db = await listChildren(client, adapter.config.selection[0].nodeId);
+        const by = name => db.find(c => c.name === name);
+        expect(by('Gesamt_F')).to.include({ hasChildren: false, value: '49.98' });
+        expect(by('Werte')).to.include({ hasChildren: false, value: '[1, 2, 3, 4]' });
+        expect(by('Motor')).to.include({ hasChildren: true, value: '', comment: 'Pumpenmotor' });
+        const motor = await listChildren(client, by('Motor').nodeId);
+        expect(motor.map(c => c.name)).to.not.include('Kommentar');
+        const drehzahl = motor.find(c => c.name === 'Drehzahl').nodeId;
+        expect((await readValues(client, [drehzahl]))[drehzahl]).to.match(/^\d+$/);
     });
 
     it('meldet Änderungen', async () => {

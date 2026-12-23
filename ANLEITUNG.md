@@ -1,20 +1,20 @@
-# Anleitung 0.1.0
+# Anleitung 0.2.0
 
-## Installation / Update
+## Update
 1. Admin → Adapter → „Aus eigener URL installieren“ → `https://github.com/julianr12314/ioBroker.opcua-struct`
-2. Instanz `opcua-struct.0` anlegen (der alte `opcua.0` bleibt unverändert).
-3. In den Instanz-Einstellungen die Server-Adresse eintragen (wie in `opcua.0`), speichern.
+2. Instanz `opcua-struct.0` neu starten, falls sie nicht von selbst neu startet.
+3. Im Browser mit Strg+F5 neu laden.
 
 ## Testen
-1. Instanz muss grün werden (`opcua-struct.0.info.connection` = true).
-2. Menü links → **OPC UA Struct** öffnen (bei Bedarf über den Stift im Menü einblenden).
-3. Ein Struct oder DB anhaken → „Vorschau“ → die Zahl prüfen → „Speichern“.
-4. Unter Objekte → `opcua-struct.0.vars…` müssen alle Elemente einzeln mit Wert stehen.
-5. Einen unkritischen Wert ändern (ack aus) und in TIA prüfen, dass nur dieses Element geändert wurde.
-6. Ein Array prüfen: Sind die Elemente `….0`, `….1` da, lässt sich eines schreiben?
+1. Menü links → **OPC UA Struct**, Baum aufklappen: ganz rechts stehen die Werte und ändern sich alle paar Sekunden.
+2. Zeilen ohne Unterpunkte haben keinen Pfeil.
+3. Eine Variable mit Kommentar in TIA ansehen: steht der Kommentar zwischen Name und Wert?
+4. Unter Objekte den Datenpunkt öffnen: der Kommentar steht als Beschreibung (`common.desc`) drin.
+
+Bleibt die Kommentar-Spalte überall leer, schickt die S7 über OPC UA keinen Kommentar.
 
 ## Update-Hinweis
-Erste Version, es gibt noch nichts zu übernehmen. Einstellungen und Datenpunkte bleiben bei späteren Updates erhalten.
+Verbindung, Gruppen, Auswahl und Datenpunkte bleiben erhalten. Eigene Beschreibungen werden nicht überschrieben.
 
-## Noch nicht drin (Schritt 2)
-Zertifikats-Anmeldung, „nur letzten Wert/Mindeständerung“, Umrechnungsfaktor, Ausschlussfilter, JSON zusätzlich, Suche im Baum, Einheiten/Grenzen aus der S7.
+## Installation (neu)
+Wie beim Update, danach eine Instanz anlegen und die Server-Adresse eintragen.
