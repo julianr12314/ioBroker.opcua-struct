@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>OPC UA Struct</title>
+<style>
+  :root { --bg:#fff; --fg:#222; --muted:#78909c; --line:#cfd8dc; --input:#fff; --inputb:#b0bec5; --btn:#eceff1; --bar:#e3f2fd; --ok:#2e7d32; --err:#c62828; }
+  body.dark { --bg:#121a26; --fg:#e6edf3; --muted:#8fa3b0; --line:#2c3a4a; --input:#1c2735; --inputb:#3a4b5e; --btn:#27384a; --bar:#173452; --ok:#66bb6a; --err:#ef5350; color-scheme: dark; }
+  body { font: 14px sans-serif; margin: 0; padding: 12px; background: var(--bg); color: var(--fg); }
+  h2 { margin: 0 0 8px; } h3 { margin: 14px 0 6px; font-size: 15px; }
+  select, button { font: 13px sans-serif; background: var(--input); color: var(--fg); border: 1px solid var(--inputb); border-radius: 3px; padding: 3px; }
+  button { background: var(--btn); padding: 6px 12px; cursor: pointer; font-weight: bold; }
+  button.primary { background: #1976d2; color: #fff; border: 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  .cols { display: flex; flex-wrap: wrap; gap: 16px; }
+  .col { flex: 1 1 420px; min-width: 0; }
+  #tree { border: 1px solid var(--line); border-radius: 4px; height: 65vh; overflow: auto; padding: 6px; }
+  .node { white-space: nowrap; padding: 2px 0; }
+  .tw { display: inline-block; width: 20px; text-align: center; cursor: pointer; user-select: none; }
+  .covered { color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; vertical-align: top; }
+  td.p { word-break: break-all; }
+  .small { color: var(--muted); font-size: 12px; }
+  #msg { min-height: 18px; margin: 6px 0; } .err { color: var(--err); } .ok { color: var(--ok); }
+  #approve { display: none; background: var(--bar); padding: 8px; border-radius: 4px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<h2 data-i18n="title">OPC UA Struct – Auswahl</h2>
+<div class="small" data-i18n="help">Angehakt wird immer komplett aufgelöst, bis zum letzten Element. Was nicht angehakt ist, wird nicht angelegt.</div>
+<div id="status" class="small"></div>
+<div id="approve"><span id="approveText"></span> <button id="approveBtn" class="primary" data-i18n="approve">Anlegen bestätigen</button></div>
+<div id="msg"></div>
+<div class="cols">
+  <div class="col">
+    <h3 data-i18n="server">Baum des Servers</h3>
+    <button id="reload" data-i18n="reload">Neu laden</button>
+    <div id="tree"></div>
+  </div>
+  <div class="col">
+    <h3 data-i18n="selected">Ausgewählt</h3>
+    <table><thead><tr><th data-i18n="path">Pfad</th><th data-i18n="group">Gruppe</th><th data-i18n="write">Schreiben</th><th></th></tr></thead><tbody id="sel"></tbody></table>
+    <p>
+      <button id="previewBtn" data-i18n="preview">Vorschau: wie viele Datenpunkte?</button>
+      <button id="save" class="primary" data-i18n="save" disabled>Speichern</button>
+    </p>
+    <div id="previewOut" class="small"></div>
+  </div>
+</div>
+<script src="../../lib/js/socket.io.js"></script>
+<script>
+(function () {
+  // Design und Sprache vom Admin übernehmen
+  var q = location.search;
+  var themeParam = (q.match(/[?&]react=(\w+)/) || [])[1];
+  var dark = themeParam ? themeParam === 'dark' : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.className = dark ? 'dark' : '';
+  var inst = (q.match(/^\?(\d+)/) || q.match(/instance=(\d+)/) || [0, 0])[1];
+  var ns = 'opcua-struct.' + inst;
+  var lang = (navigator.language || 'de').slice(0, 2) === 'de' ? 'de' : 'en';
+  var EN = {
+    title: 'OPC UA Struct – selection', help: 'Everything you tick is resolved completely, down to the last element. Unticked items are not created.',
+    approve: 'Confirm creation', server: 'Server tree', reload: 'Reload', selected: 'Selected', path: 'Path', group: 'Group', write: 'Write',
+    preview: 'Preview: how many data points?', save: 'Save'
+  };
+  var T = function (de, en) { return lang === 'de' ? de : en; };
+  if (lang === 'en') {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) { el.textContent = EN[el.getAttribute('data-i18n')] || el.textContent; });
+  }
+  var $ = function (id) { return document.getElementById(id); };
+  var socket = null, selection = [], groups = [], dirty = false, pending = 0;
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text !== undefined) { e.textContent = text; }
+    return e;
+  }
+  function msg(t, cls) { $('msg').className = cls || ''; $('msg').textContent = t || ''; }
+  function ask(cmd, payload, timeout) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (!done) { done = true; reject(new Error(T('Keine Antwort vom Adapter. Läuft die Instanz ', 'No answer from adapter. Is this instance running: ') + ns + '?')); }
+      }, timeout || 20000);
+      socket.emit('sendTo', ns, cmd, payload || {}, function (res) {
+        if (done) { return; }
+        done = true; clearTimeout(timer);
+        if (res && res.error) { reject(new Error(res.error)); } else { resolve(res || {}); }
+      });
+    });
+  }
+  function fail(e) { msg(T('Fehler: ', 'Error: ') + e.message, 'err'); }
+  function setDirty() { dirty = true; $('save').disabled = false; }
+  function isSelected(nodeId) { return selection.some(function (s) { return s.nodeId === nodeId; }); }
+  function covered(path) {
+    return selection.some(function (s) {
+      return s.path.length < path.length && s.path.join('\u0001') === path.slice(0, s.path.length).join('\u0001');
+    });
+  }
+
+  function refreshChecks() {
+    Array.prototype.forEach.call(document.querySelectorAll('#tree .node'), function (n) {
+      var path = JSON.parse(n.getAttribute('data-path'));
+      var box = n.querySelector('input');
+      var inh = covered(path);
+      box.checked = inh || isSelected(n.getAttribute('data-id'));
+      box.disabled = inh;
+      n.classList.toggle('covered', inh);
+    });
+  }
+
+  function renderSelection() {
+    var body = $('sel');
+    body.textContent = '';
+    selection.forEach(function (s, i) {
+      var tr = el('tr');
+      tr.appendChild(el('td', { class: 'p', title: s.nodeId }, s.path.join(' / ')));
+      var sel = el('select');
+      var names = groups.slice();
+      if (s.group && names.indexOf(s.group) < 0) { names.push(s.group); }
+      names.forEach(function (g) {
+        var o = el('option', { value: g }, g);
+        if (g === (s.group || groups[0])) { o.selected = true; }
+        sel.appendChild(o);
+      });
+      sel.onchange = function () { s.group = sel.value; setDirty(); };
+      var tdG = el('td'); tdG.appendChild(sel); tr.appendChild(tdG);
+      var chk = el('input', { type: 'checkbox' }); chk.checked = s.write !== false;
+      chk.onchange = function () { s.write = chk.checked; setDirty(); };
+      var tdW = el('td'); tdW.appendChild(chk); tr.appendChild(tdW);
+      var del = el('button', {}, '✕');
+      del.onclick = function () { selection.splice(i, 1); setDirty(); renderSelection(); refreshChecks(); };
+      var tdD = el('td'); tdD.appendChild(del); tr.appendChild(tdD);
+      body.appendChild(tr);
+    });
+    if (!selection.length) {
+      var tr = el('tr'); tr.appendChild(el('td', { colspan: '4', class: 'small' }, T('Noch nichts ausgewählt.', 'Nothing selected yet.'))); body.appendChild(tr);
+    }
+  }
+
+  function addNode(container, item, path, depth) {
+    var row = el('div', { class: 'node', 'data-id': item.nodeId, 'data-path': JSON.stringify(path) });
+    row.style.paddingLeft = (depth * 18) + 'px';
+    var tw = el('span', { class: 'tw' }, '▸');
+    var box = el('input', { type: 'checkbox' });
+    var label = el('span', { title: item.nodeId }, ' ' + (item.variable ? '◆ ' : '📁 ') + item.name);
+    var kids = el('div');
+    var loaded = false, open = false;
+    tw.onclick = function () {
+      open = !open;
+      tw.textContent = open ? '▾' : '▸';
+      kids.style.display = open ? '' : 'none';
+      if (open && !loaded) {
+        loaded = true;
+        kids.textContent = '…';
+        ask('browse', { nodeId: item.nodeId }).then(function (r) {
+          kids.textContent = '';
+          if (!r.children.length) { tw.textContent = '·'; }
+          r.children.forEach(function (c) { addNode(kids, c, path.concat(c.name), depth + 1); });
+          refreshChecks();
+        }).catch(function (e) { loaded = false; kids.textContent = ''; fail(e); });
+      }
+    };
+    box.onchange = function () {
+      if (box.checked) {
+        // Einträge darunter sind damit schon enthalten
+        selection = selection.filter(function (s) { return s.path.slice(0, path.length).join('\u0001') !== path.join('\u0001'); });
+        selection.push({ nodeId: item.nodeId, path: path, group: groups[0] || '', write: true });
+      } else {
+        selection = selection.filter(function (s) { return s.nodeId !== item.nodeId; });
+      }
+      setDirty(); renderSelection(); refreshChecks();
+    };
+    row.appendChild(tw); row.appendChild(box); row.appendChild(label);
+    container.appendChild(row);
+    container.appendChild(kids);
+  }
+
+  function loadTree() {
+    var tree = $('tree');
+    tree.textContent = '…';
+    ask('browse', {}).then(function (r) {
+      tree.textContent = '';
+      r.children.forEach(function (c) { addNode(tree, c, [c.name], 0); });
+      refreshChecks();
+    }).catch(function (e) { tree.textContent = ''; fail(e); });
+  }
+
+  function loadState(withTree) {
+    ask('getSelection').then(function (r) {
+      selection = r.selection || [];
+      groups = r.groups && r.groups.length ? r.groups : ['standard'];
+      pending = r.pending;
+      $('status').textContent = (r.connected ? T('Verbunden. ', 'Connected. ') : T('Nicht verbunden. ', 'Not connected. ')) +
+        r.dataPoints + T(' aktive Datenpunkte. Nachfrage ab mehr als ', ' active data points. Asking above ') + r.maxPoints + '.';
+      $('approve').style.display = pending ? 'block' : 'none';
+      $('approveText').textContent = T('Die Auswahl ergibt ' + pending + ' Datenpunkte. Neue werden erst nach deiner Bestätigung angelegt.',
+        'The selection results in ' + pending + ' data points. New ones are created after you confirm.');
+      renderSelection();
+      if (withTree) { loadTree(); }
+    }).catch(fail);
+  }
+
+  function restartHint() {
+    msg(T('Gespeichert. Die Instanz startet neu, das dauert ein paar Sekunden.', 'Saved. The instance restarts, this takes a few seconds.'), 'ok');
+    setTimeout(function () { loadState(false); }, 8000);
+  }
+  $('save').onclick = function () {
+    $('save').disabled = true;
+    ask('saveSelection', { selection: selection }).then(function () { dirty = false; restartHint(); }).catch(function (e) { setDirty(); fail(e); });
+  };
+  $('approveBtn').onclick = function () {
+    ask('approve', { count: pending }).then(function () { $('approve').style.display = 'none'; restartHint(); }).catch(fail);
+  };
+  $('previewBtn').onclick = function () {
+    $('previewOut').textContent = '…';
+    ask('preview', { selection: selection }, 120000).then(function (r) {
+      $('previewOut').textContent = r.count + T(' Datenpunkte, davon nur lesbar: ', ' data points, read only: ') + r.readOnly + '.';
+      var list = el('div');
+      r.sample.forEach(function (s) { list.appendChild(el('div', {}, 'vars.' + s)); });
+      if (r.count > r.sample.length) { list.appendChild(el('div', {}, '…')); }
+      $('previewOut').appendChild(list);
+    }).catch(function (e) { $('previewOut').textContent = ''; fail(e); });
+  };
+  $('reload').onclick = loadTree;
+  window.onbeforeunload = function () { return dirty ? true : undefined; };
+
+  if (typeof io === 'undefined') {
+    msg(T('Socket-Bibliothek des Admins nicht gefunden.', 'Admin socket library not found.'), 'err');
+    return;
+  }
+  socket = io.connect('/', { path: location.pathname.replace(/\/adapter\/.*$/, '') + '/socket.io' });
+  var first = true;
+  socket.on('connect', function () { if (first) { first = false; loadState(true); } });
+  socket.on('connect_error', function () { msg(T('Keine Verbindung zum Admin-Server.', 'No connection to admin server.'), 'err'); });
+})();
+</script>
+</body>
+</html>

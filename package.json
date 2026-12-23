@@ -1,0 +1,49 @@
+{
+  "name": "iobroker.opcua-struct",
+  "version": "0.1.0",
+  "description": "OPC-UA-Client, der Structs, UDTs und Arrays bis zum einzelnen Element in eigene Datenpunkte auflöst (Fork-Idee von ioBroker.opcua)",
+  "author": "Julian <julianr12314@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/julianr12314/ioBroker.opcua-struct",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/julianr12314/ioBroker.opcua-struct.git"
+  },
+  "keywords": [
+    "ioBroker",
+    "OPC UA",
+    "S7",
+    "Struct",
+    "UDT"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "main.js",
+  "files": [
+    "admin/",
+    "lib/",
+    "main.js",
+    "io-package.json",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.2.3",
+    "node-opcua-certificate-manager": "^2.198.3",
+    "node-opcua-client": "^2.198.3"
+  },
+  "devDependencies": {
+    "@iobroker/testing": "^6.3.4",
+    "chai": "^4.5.0",
+    "mocha": "^10.8.2",
+    "node-opcua": "^2.198.3"
+  },
+  "scripts": {
+    "test:unit": "mocha test/unit --exit",
+    "test:mock": "mocha test/mock --exit --timeout 60000",
+    "test:package": "mocha test/package.js --exit",
+    "test:integration": "mocha test/integration.js --exit --timeout 120000",
+    "test": "npm run test:unit && npm run test:mock && npm run test:package"
+  }
+}

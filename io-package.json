@@ -1,0 +1,158 @@
+{
+  "common": {
+    "name": "opcua-struct",
+    "version": "0.1.0",
+    "news": {
+      "0.1.0": {
+        "de": "Erste Testversion: Structs, UDTs und Arrays bis zum einzelnen Element auflösen, Gruppen mit eigenem Intervall",
+        "en": "First test version: resolve structs, UDTs and arrays down to single elements, groups with own intervals"
+      }
+    },
+    "titleLang": {
+      "de": "OPC UA Struct",
+      "en": "OPC UA Struct"
+    },
+    "desc": {
+      "de": "OPC-UA-Client, der Structs, UDTs und Arrays bis zum einzelnen Element in Datenpunkte auflöst",
+      "en": "OPC UA client that resolves structs, UDTs and arrays down to single data points"
+    },
+    "authors": [
+      "Julian"
+    ],
+    "keywords": [
+      "OPC UA",
+      "S7",
+      "struct",
+      "UDT"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "mode": "daemon",
+    "type": "protocols",
+    "connectionType": "local",
+    "dataSource": "push",
+    "tier": 3,
+    "loglevel": "info",
+    "compact": true,
+    "enabled": false,
+    "icon": "opcua-struct.png",
+    "extIcon": "https://raw.githubusercontent.com/julianr12314/ioBroker.opcua-struct/main/admin/opcua-struct.png",
+    "readme": "https://github.com/julianr12314/ioBroker.opcua-struct/blob/main/README.md",
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=6.0.0"
+      }
+    ],
+    "adminUI": {
+      "config": "json"
+    },
+    "adminTab": {
+      "name": {
+        "de": "OPC UA Struct",
+        "en": "OPC UA Struct"
+      },
+      "singleton": true,
+      "order": 130,
+      "link": "adapter/opcua-struct/tab.html"
+    },
+    "messagebox": true,
+    "supportedMessages": {
+      "custom": true
+    }
+  },
+  "encryptedNative": [
+    "password"
+  ],
+  "protectedNative": [
+    "password"
+  ],
+  "native": {
+    "endpointUrl": "opc.tcp://192.168.0.1:4840",
+    "authType": "none",
+    "userName": "",
+    "password": "",
+    "securityMode": "None",
+    "securityPolicy": "Basic256Sha256",
+    "reconnectSeconds": 10,
+    "timestampSource": "source",
+    "setAckOnWrite": true,
+    "maxPoints": 500,
+    "approvedPoints": 0,
+    "groups": [
+      {
+        "name": "standard",
+        "publishingInterval": 1000,
+        "samplingInterval": 500,
+        "queueSize": 1
+      }
+    ],
+    "selection": []
+  },
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": "Information"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Verbunden mit OPC-UA-Server",
+          "en": "Connected to OPC UA server"
+        },
+        "type": "boolean",
+        "role": "indicator.connected",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.dataPoints",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Aktive Datenpunkte",
+          "en": "Active data points"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false,
+        "def": 0
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.pendingPoints",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Datenpunkte, die auf Bestätigung warten (Gesamtzahl der Auswahl)",
+          "en": "Data points waiting for approval (total of selection)"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false,
+        "def": 0
+      },
+      "native": {}
+    }
+  ]
+}

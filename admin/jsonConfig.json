@@ -1,0 +1,277 @@
+{
+  "type": "tabs",
+  "i18n": false,
+  "items": {
+    "conn": {
+      "type": "panel",
+      "label": {
+        "de": "Verbindung",
+        "en": "Connection"
+      },
+      "items": {
+        "endpointUrl": {
+          "type": "text",
+          "label": {
+            "de": "Server-Adresse (opc.tcp://…)",
+            "en": "Server address (opc.tcp://…)"
+          },
+          "xs": 12,
+          "md": 8
+        },
+        "authType": {
+          "type": "select",
+          "label": {
+            "de": "Anmeldung",
+            "en": "Authentication"
+          },
+          "options": [
+            {
+              "value": "none",
+              "label": {
+                "de": "Anonym",
+                "en": "Anonymous"
+              }
+            },
+            {
+              "value": "basic",
+              "label": {
+                "de": "Benutzer und Passwort",
+                "en": "User and password"
+              }
+            }
+          ],
+          "xs": 12,
+          "md": 4
+        },
+        "userName": {
+          "type": "text",
+          "label": {
+            "de": "Benutzer",
+            "en": "User"
+          },
+          "hidden": "data.authType !== 'basic'",
+          "xs": 12,
+          "md": 4
+        },
+        "password": {
+          "type": "password",
+          "label": {
+            "de": "Passwort",
+            "en": "Password"
+          },
+          "hidden": "data.authType !== 'basic'",
+          "xs": 12,
+          "md": 4
+        },
+        "securityMode": {
+          "type": "select",
+          "label": {
+            "de": "Verschlüsselung",
+            "en": "Security mode"
+          },
+          "newLine": true,
+          "options": [
+            {
+              "value": "None",
+              "label": {
+                "de": "Keine",
+                "en": "None"
+              }
+            },
+            {
+              "value": "Sign",
+              "label": {
+                "de": "Signieren",
+                "en": "Sign"
+              }
+            },
+            {
+              "value": "SignAndEncrypt",
+              "label": {
+                "de": "Signieren und verschlüsseln",
+                "en": "Sign and encrypt"
+              }
+            }
+          ],
+          "xs": 12,
+          "md": 4
+        },
+        "securityPolicy": {
+          "type": "select",
+          "label": {
+            "de": "Sicherheitsrichtlinie",
+            "en": "Security policy"
+          },
+          "hidden": "data.securityMode === 'None'",
+          "options": [
+            {
+              "value": "Basic256Sha256",
+              "label": "Basic256Sha256"
+            },
+            {
+              "value": "Aes128_Sha256_RsaOaep",
+              "label": "Aes128_Sha256_RsaOaep"
+            },
+            {
+              "value": "Aes256_Sha256_RsaPss",
+              "label": "Aes256_Sha256_RsaPss"
+            },
+            {
+              "value": "Basic256",
+              "label": "Basic256"
+            },
+            {
+              "value": "Basic128Rsa15",
+              "label": "Basic128Rsa15"
+            }
+          ],
+          "xs": 12,
+          "md": 4
+        },
+        "_hint": {
+          "type": "staticText",
+          "newLine": true,
+          "text": {
+            "de": "Was aus der S7 geholt wird, wählst du auf der Seite „OPC UA Struct“ im Menü links.",
+            "en": "Choose what to read from the PLC on the page “OPC UA Struct” in the menu on the left."
+          },
+          "xs": 12
+        }
+      }
+    },
+    "groups": {
+      "type": "panel",
+      "label": {
+        "de": "Gruppen",
+        "en": "Groups"
+      },
+      "items": {
+        "groups": {
+          "type": "table",
+          "label": {
+            "de": "Gruppen mit eigenem Intervall. Die erste Zeile gilt, wenn eine Auswahl keine Gruppe hat.",
+            "en": "Groups with own interval. The first row applies if a selection has no group."
+          },
+          "items": [
+            {
+              "type": "text",
+              "attr": "name",
+              "title": {
+                "de": "Name",
+                "en": "Name"
+              },
+              "width": "25%"
+            },
+            {
+              "type": "number",
+              "attr": "publishingInterval",
+              "title": {
+                "de": "Senden alle (ms)",
+                "en": "Publish every (ms)"
+              },
+              "min": 50,
+              "max": 3600000,
+              "default": 1000
+            },
+            {
+              "type": "number",
+              "attr": "samplingInterval",
+              "title": {
+                "de": "Abtasten alle (ms)",
+                "en": "Sample every (ms)"
+              },
+              "min": 0,
+              "max": 3600000,
+              "default": 500
+            },
+            {
+              "type": "number",
+              "attr": "queueSize",
+              "title": {
+                "de": "Zwischenwerte je Sendung",
+                "en": "Values per publish"
+              },
+              "min": 1,
+              "max": 100,
+              "default": 1
+            }
+          ],
+          "xs": 12
+        }
+      }
+    },
+    "advanced": {
+      "type": "panel",
+      "label": {
+        "de": "Erweitert",
+        "en": "Advanced"
+      },
+      "items": {
+        "reconnectSeconds": {
+          "type": "number",
+          "label": {
+            "de": "Wartezeit bis zum Neuverbinden (s, maximal)",
+            "en": "Reconnect wait (s, maximum)"
+          },
+          "min": 1,
+          "max": 600,
+          "xs": 12,
+          "md": 4
+        },
+        "timestampSource": {
+          "type": "select",
+          "label": {
+            "de": "Zeitstempel",
+            "en": "Timestamp"
+          },
+          "options": [
+            {
+              "value": "source",
+              "label": {
+                "de": "Von der S7 (Quelle)",
+                "en": "From PLC (source)"
+              }
+            },
+            {
+              "value": "server",
+              "label": {
+                "de": "Vom OPC-UA-Server",
+                "en": "From OPC UA server"
+              }
+            },
+            {
+              "value": "local",
+              "label": {
+                "de": "Von ioBroker",
+                "en": "From ioBroker"
+              }
+            }
+          ],
+          "xs": 12,
+          "md": 4
+        },
+        "setAckOnWrite": {
+          "type": "checkbox",
+          "label": {
+            "de": "Geschriebene Werte sofort bestätigen (ack)",
+            "en": "Acknowledge written values immediately"
+          },
+          "xs": 12,
+          "md": 4
+        },
+        "maxPoints": {
+          "type": "number",
+          "label": {
+            "de": "Ab wie vielen Datenpunkten vorher nachfragen",
+            "en": "Ask before creating more data points than"
+          },
+          "min": 1,
+          "max": 100000,
+          "newLine": true,
+          "xs": 12,
+          "md": 4
+        }
+      }
+    }
+  }
+}

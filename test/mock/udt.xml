@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UANodeSet xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd" xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd">
+  <NamespaceUris><Uri>urn:test:udt</Uri></NamespaceUris>
+  <Models><Model ModelUri="urn:test:udt" Version="1.0.0"><RequiredModel ModelUri="http://opcfoundation.org/UA/"/></Model></Models>
+  <Aliases>
+    <Alias Alias="Double">i=11</Alias><Alias Alias="Int32">i=6</Alias><Alias Alias="Boolean">i=1</Alias>
+    <Alias Alias="HasEncoding">i=38</Alias><Alias Alias="HasSubtype">i=45</Alias><Alias Alias="HasTypeDefinition">i=40</Alias>
+  </Aliases>
+  <UADataType NodeId="ns=1;i=3000" BrowseName="1:PumpenDaten">
+    <DisplayName>PumpenDaten</DisplayName>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">i=22</Reference>
+    </References>
+    <Definition Name="1:PumpenDaten">
+      <Field Name="Druck" DataType="Double"/>
+      <Field Name="Stunden" DataType="Int32"/>
+      <Field Name="Stoerung" DataType="Boolean"/>
+      <Field Name="Verlauf" DataType="Int32" ValueRank="1"/>
+    </Definition>
+  </UADataType>
+  <UAObject NodeId="ns=1;i=5000" BrowseName="Default Binary" SymbolicName="DefaultBinary">
+    <DisplayName>Default Binary</DisplayName>
+    <References>
+      <Reference ReferenceType="HasEncoding" IsForward="false">ns=1;i=3000</Reference>
+      <Reference ReferenceType="HasTypeDefinition">i=76</Reference>
+    </References>
+  </UAObject>
+</UANodeSet>

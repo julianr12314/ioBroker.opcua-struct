@@ -1,0 +1,4 @@
+node_modules/
+pki/
+*.log
+.DS_Store
