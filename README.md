@@ -5,7 +5,7 @@ Gedacht für eine S7 (S7-1500), läuft **neben** dem vorhandenen Adapter `opcua`
 
 *English: an OPC UA client that resolves structs, UDTs and arrays down to single data points. It runs next to the original `opcua` adapter.*
 
-## Was er macht (Stand 0.4.0, Testversion)
+## Was er macht (Stand 0.4.1, Testversion)
 
 - Auf der Seite **OPC UA Struct** (Menü links im Admin) hakst du Ordner, DBs, Structs oder Variablen an. Angehaktes wird immer komplett aufgelöst.
 - Liefert der Server die Elemente einzeln (S7-1500), wird jedes Element einzeln gelesen und einzeln geschrieben.

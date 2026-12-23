@@ -89,6 +89,29 @@ describe('Einstellungen (Schritt 2) gegen Test-Server', () => {
         expect(val('Gesamt_F')).to.equal(50.6);
     });
 
+    it('liest nach dem Schreiben zurück, wenn die SPS den Wert sofort zurücksetzt', async () => {
+        const key = 'Grenzen.Aktiv';
+        let value = false;
+        mock.data[key] = false;
+        mock.touch(key);
+        await waitFor(() => val('Motor.Grenzen.Aktiv') === false);
+        // wie ein Taster: die SPS setzt das Bit zwischen zwei Abtastungen zurück
+        Object.defineProperty(mock.data, key, {
+            configurable: true,
+            get: () => value,
+            set: v => {
+                value = v;
+                setTimeout(() => (value = false), 5);
+            },
+        });
+        const id = full('Motor.Grenzen.Aktiv');
+        for (let i = 0; i < 3; i++) {
+            await engine.write(id, { val: true });
+            await waitFor(() => val('Motor.Grenzen.Aktiv') === false, 3000);
+        }
+        expect(adapter.states[id].ack).to.equal(true);
+    });
+
     it('findet Elemente über die Suche', async () => {
         const r = await searchTree(client, 'motor min', {});
         expect(r.hits.map(h => h.path.join('/'))).to.include('Objects/CPU/DataBlocksGlobal/DB_Test/Motor/Grenzen/Min');

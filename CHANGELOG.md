@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 (2026-12-23)
+
+- Behoben: Setzt die SPS einen geschriebenen Wert sofort zurück (Taster, Quittieren), blieb er in ioBroker stehen. Der Adapter liest ihn jetzt nach Abtast- plus Sendeintervall zurück und trägt den echten Stand ein.
+
 ## 0.4.0 (2026-12-23) – Schritt 2
 
 - Suche im Baum

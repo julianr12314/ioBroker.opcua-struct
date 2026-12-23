@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "news": {
+      "0.4.1": {
+        "de": "Nach dem Schreiben wird der Wert zurückgelesen (Taster/Quittieren bleiben nicht mehr auf 1)",
+        "en": "Value is read back after writing (momentary bits no longer stay at 1)"
+      },
       "0.4.0": {
         "de": "Schritt 2: Suche, Ausschließen, JSON je Auswahl, Faktor/Nachkommastellen/Mindeständerung je Datenpunkt, Zertifikat, Verhalten bei DB-Änderungen",
         "en": "Step 2: search, exclude, JSON per selection, factor/decimals/min change per data point, certificate login, DB change handling"

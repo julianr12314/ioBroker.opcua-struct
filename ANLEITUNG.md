@@ -1,4 +1,4 @@
-# Anleitung 0.4.0
+# Anleitung 0.4.1
 
 ## Update
 1. Admin → Adapter → „Aus eigener URL installieren“ → `https://github.com/julianr12314/ioBroker.opcua-struct`
@@ -6,6 +6,7 @@
 3. Browser mit Strg+F5 neu laden.
 
 ## Testen
+0. Unter Objekte bei „Quittieren“ eine 1 schreiben: Sie steht kurz da und springt nach etwa 1,5 Sekunden (bei den Standardintervallen) auf 0, wenn die SPS das Bit zurückgesetzt hat.
 1. Seite **OPC UA Struct**: oben rechts vom „Neu laden“ ins Suchfeld einen Namen tippen und Enter drücken. Feld leeren = wieder der Baum.
 2. Bei einem ausgewählten Struct „Elemente ausschließen“ (z. B. `Reserve`) und „als JSON“ setzen, speichern. Unter Objekte fehlen die ausgeschlossenen, `…_json` ist da.
 3. Unter Objekte bei einem Zahlen-Datenpunkt auf das Zahnrad: `opcua-struct.0` aktivieren, Faktor `0,1` und 1 Nachkommastelle setzen, speichern. Der Wert ändert sich sofort.
