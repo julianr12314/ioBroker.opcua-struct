@@ -38,6 +38,13 @@
                 "de": "Benutzer und Passwort",
                 "en": "User and password"
               }
+            },
+            {
+              "value": "cert",
+              "label": {
+                "de": "Zertifikat",
+                "en": "Certificate"
+              }
             }
           ],
           "xs": 12,
@@ -62,6 +69,31 @@
           "hidden": "data.authType !== 'basic'",
           "xs": 12,
           "md": 4
+        },
+        "userCertificate": {
+          "type": "text",
+          "minRows": 4,
+          "maxRows": 8,
+          "newLine": true,
+          "label": {
+            "de": "Benutzer-Zertifikat (PEM, Text komplett einfügen)",
+            "en": "User certificate (PEM, paste the full text)"
+          },
+          "hidden": "data.authType !== 'cert'",
+          "xs": 12,
+          "md": 6
+        },
+        "userPrivateKey": {
+          "type": "text",
+          "minRows": 4,
+          "maxRows": 8,
+          "label": {
+            "de": "Privater Schlüssel dazu (PEM, ohne Passwort)",
+            "en": "Matching private key (PEM, without passphrase)"
+          },
+          "hidden": "data.authType !== 'cert'",
+          "xs": 12,
+          "md": 6
         },
         "securityMode": {
           "type": "select",
@@ -188,8 +220,8 @@
               "type": "number",
               "attr": "queueSize",
               "title": {
-                "de": "Zwischenwerte je Sendung",
-                "en": "Values per publish"
+                "de": "Werte je Sendung (1 = nur der letzte)",
+                "en": "Values per publish (1 = latest only)"
               },
               "min": 1,
               "max": 100,
@@ -270,6 +302,90 @@
           "newLine": true,
           "xs": 12,
           "md": 4
+        },
+        "minChange": {
+          "type": "number",
+          "label": {
+            "de": "Mindeständerung bei Zahlen (0 = jede Änderung)",
+            "en": "Minimum change for numbers (0 = every change)"
+          },
+          "min": 0,
+          "newLine": true,
+          "xs": 12,
+          "md": 4
+        },
+        "dbChanges": {
+          "type": "select",
+          "label": {
+            "de": "Änderungen am DB erkennen",
+            "en": "Detect DB changes"
+          },
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "de": "Automatisch beim Verbinden",
+                "en": "Automatically on connect"
+              }
+            },
+            {
+              "value": "button",
+              "label": {
+                "de": "Nur per Knopf auf der Auswahl-Seite",
+                "en": "Only by button on the selection page"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "de": "Aus (nur bei geänderter Auswahl)",
+                "en": "Off (only when the selection changes)"
+              }
+            }
+          ],
+          "xs": 12,
+          "md": 4
+        },
+        "removedMode": {
+          "type": "select",
+          "label": {
+            "de": "In der S7 weggefallene Elemente",
+            "en": "Elements removed in the PLC"
+          },
+          "options": [
+            {
+              "value": "mark",
+              "label": {
+                "de": "Nur kennzeichnen (Standard)",
+                "en": "Mark only (default)"
+              }
+            },
+            {
+              "value": "delete",
+              "label": {
+                "de": "Datenpunkt löschen (samt Einstellungen)",
+                "en": "Delete data point (including settings)"
+              }
+            },
+            {
+              "value": "ignore",
+              "label": {
+                "de": "Nichts tun",
+                "en": "Ignore"
+              }
+            }
+          ],
+          "xs": 12,
+          "md": 4
+        },
+        "_hint2": {
+          "type": "staticText",
+          "newLine": true,
+          "xs": 12,
+          "text": {
+            "de": "Faktor, Nachkommastellen, Mindeständerung und Gruppe je Datenpunkt stellst du unter Objekte mit dem Zahnrad ein.",
+            "en": "Factor, decimals, minimum change and group per data point are set in Objects with the gear icon."
+          }
         }
       }
     }

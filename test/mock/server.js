@@ -4,7 +4,7 @@
  * Test-Server, der eine S7 nachbildet: DB mit verschachteltem Struct (Elemente als eigene Knoten),
  * Arrays, ein Struct nur als Paket (BuildInfo), ein schreibgeschützter Wert.
  */
-const { OPCUAServer, Variant, DataType, VariantArrayType, StatusCodes, nodesets, makeAccessLevelFlag } = require('node-opcua');
+const { OPCUAServer, Variant, DataType, VariantArrayType, StatusCodes, nodesets, makeAccessLevelFlag, OPCUACertificateManager } = require('node-opcua');
 
 async function startMockServer(port) {
     const server = new OPCUAServer({
@@ -12,6 +12,11 @@ async function startMockServer(port) {
         hostname: '127.0.0.1',
         nodeset_filename: [nodesets.standard, require('node:path').join(__dirname, 'udt.xml')],
         maxConnectionsPerEndpoint: 10,
+        // Zertifikats-Anmeldung: im Test jedes Benutzer-Zertifikat annehmen
+        userCertificateManager: new OPCUACertificateManager({
+            rootFolder: require('node:path').join(require('node:os').tmpdir(), `opcua-struct-test-users-${port}`),
+            automaticallyAcceptUnknownCertificate: true,
+        }),
     });
     await server.initialize();
     const space = server.engine.addressSpace;

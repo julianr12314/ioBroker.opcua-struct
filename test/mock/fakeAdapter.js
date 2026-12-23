@@ -17,6 +17,7 @@ function createFakeAdapter(config) {
             o.native = { ...o.native, ...patch.native };
         },
         async setStateAsync(id, state) { states[full(id)] = state; },
+        async delObjectAsync(id) { delete objects[full(id)]; delete states[full(id)]; },
         async getStateAsync(id) { return states[full(id)] || null; },
         val(rel) { const s = states[`${ns}.vars.${rel}`]; return s && s.val; },
     };

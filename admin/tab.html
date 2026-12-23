@@ -8,6 +8,10 @@
   body.dark { --bg:#121a26; --fg:#e6edf3; --muted:#8fa3b0; --line:#2c3a4a; --input:#1c2735; --inputb:#3a4b5e; --btn:#27384a; --bar:#173452; --ok:#66bb6a; --err:#ef5350; --accent:#64b5f6; --stripe:#17212e; color-scheme: dark; }
   body { font: 14px sans-serif; margin: 0; padding: 12px; background: var(--bg); color: var(--fg); }
   h2 { margin: 0 0 8px; } h3 { margin: 14px 0 6px; font-size: 15px; }
+  input[type=search], input[type=text] { font: 13px sans-serif; background: var(--input); color: var(--fg); border: 1px solid var(--inputb); border-radius: 3px; padding: 5px; }
+  input[type=search] { width: 260px; margin-left: 8px; vertical-align: middle; }
+  .opts { font-size: 12px; color: var(--muted); }
+  .opts input[type=text] { width: 95%; max-width: 360px; }
   select, button { font: 13px sans-serif; background: var(--input); color: var(--fg); border: 1px solid var(--inputb); border-radius: 3px; padding: 3px; }
   button { background: var(--btn); padding: 6px 12px; cursor: pointer; font-weight: bold; }
   button.primary { background: #1976d2; color: #fff; border: 0; }
@@ -53,9 +57,12 @@
   <div class="col wide" id="treeCol">
     <h3 data-i18n="server">Baum des Servers</h3>
     <button id="reload" data-i18n="reload">Neu laden</button>
+    <button id="resync" data-i18n="resync" style="display:none">Struktur neu aus der S7 einlesen</button>
+    <input type="search" id="search" data-i18n-ph="searchPh" placeholder="Suchen (Name, Enter)">
     <div id="tree">
       <div class="head"><span class="nm">Name</span><span class="cm" data-i18n="comment">Kommentar</span><span class="ty" data-i18n="type">Typ</span><span class="vl" data-i18n="value">Wert</span></div>
       <div id="rows"></div>
+      <div id="hits" style="display:none"></div>
     </div>
   </div>
   <div class="col">
@@ -82,13 +89,14 @@
   var EN = {
     title: 'OPC UA Struct – selection', help: 'Everything you tick is resolved completely, down to the last element. Unticked items are not created.',
     approve: 'Confirm creation', server: 'Server tree', reload: 'Reload', selected: 'Selected', path: 'Path', group: 'Group', write: 'Write',
-    preview: 'Preview: how many data points?', save: 'Save', comment: 'Comment', type: 'Type', value: 'Value'
+    preview: 'Preview: how many data points?', resync: 'Re-read structure from PLC', searchPh: 'Search (name, Enter)', save: 'Save', comment: 'Comment', type: 'Type', value: 'Value'
   };
   var T = function (de, en) { return lang === 'de' ? de : en; };
   if (lang === 'en') {
     Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) { el.textContent = EN[el.getAttribute('data-i18n')] || el.textContent; });
   }
   var $ = function (id) { return document.getElementById(id); };
+  if (lang === 'en') { $('search').placeholder = EN.searchPh; }
   var socket = null, selection = [], groups = [], dirty = false, pending = 0;
 
   function el(tag, attrs, text) {
@@ -121,7 +129,7 @@
   }
 
   function refreshChecks() {
-    Array.prototype.forEach.call(document.querySelectorAll('#rows .node'), function (n) {
+    Array.prototype.forEach.call(document.querySelectorAll('#tree .node'), function (n) {
       var path = JSON.parse(n.getAttribute('data-path'));
       var box = n.querySelector('input');
       var inh = covered(path);
@@ -154,6 +162,19 @@
       del.onclick = function () { selection.splice(i, 1); setDirty(); renderSelection(); refreshChecks(); };
       var tdD = el('td'); tdD.appendChild(del); tr.appendChild(tdD);
       body.appendChild(tr);
+      // zweite Zeile: Ausschließen und JSON
+      var opts = el('td', { colspan: '4', class: 'opts' });
+      var ex = el('input', { type: 'text', placeholder: T('Ausschließen, z. B. Reserve, *_alt', 'Exclude, e.g. Reserve, *_old') });
+      ex.value = s.exclude || '';
+      ex.oninput = function () { s.exclude = ex.value; setDirty(); };
+      opts.appendChild(el('div', {}, T('Elemente ausschließen: ', 'Exclude elements: ')));
+      opts.appendChild(ex);
+      var jl = el('label');
+      var js = el('input', { type: 'checkbox' }); js.checked = s.json === true;
+      js.onchange = function () { s.json = js.checked; setDirty(); };
+      jl.appendChild(js); jl.appendChild(document.createTextNode(T(' zusätzlich alles als JSON (_json)', ' also everything as JSON (_json)')));
+      var line = el('div'); line.appendChild(jl); opts.appendChild(line);
+      var tr2 = el('tr'); tr2.appendChild(opts); body.appendChild(tr2);
     });
     if (!selection.length) {
       var tr = el('tr'); tr.appendChild(el('td', { colspan: '4', class: 'small' }, T('Noch nichts ausgewählt.', 'Nothing selected yet.'))); body.appendChild(tr);
@@ -175,13 +196,13 @@
 
   // Abwechselnd getönte Zeilen, nur über die sichtbaren gezählt
   function isShown(node) {
-    for (var p = node.parentNode; p && p.id !== 'rows'; p = p.parentNode) {
+    for (var p = node.parentNode; p && p.id !== 'tree'; p = p.parentNode) {
       if (p.style.display === 'none') { return false; }
     }
     return true;
   }
   function restripe() {
-    Array.prototype.filter.call(document.querySelectorAll('#rows .node'), isShown)
+    Array.prototype.filter.call(document.querySelectorAll('#tree .node'), isShown)
       .forEach(function (n, i) { n.classList.toggle('odd', i % 2 === 1); });
   }
 
@@ -199,7 +220,7 @@
     row.appendChild(el('span', { class: 'ty' }, item.type || ''));
     var value = el('span', { class: 'vl', 'data-type': item.type || '' });
     showValue(value, item.value || '');
-    if (item.variable && !item.hasChildren) { value.setAttribute('data-value', item.nodeId); }
+    if (item.variable && !item.hasChildren && item.type !== 'Struct' && !(item.type === 'Array' && !item.value)) { value.setAttribute('data-value', item.nodeId); }
     row.appendChild(value);
     // Kommentar-Spalte nur, wenn eigene Variablen Kommentare haben (nicht nur die Texte der Siemens-Systemordner)
     if (item.variable && item.comment) { $('treeCol').classList.add('comments'); }
@@ -237,11 +258,44 @@
     container.appendChild(kids);
   }
 
+  // Suche: Treffer ersetzen den Baum, bis das Feld wieder leer ist
+  var searchNo = 0;
+  function runSearch() {
+    var text = $('search').value.trim();
+    var no = ++searchNo;
+    var hits = $('hits');
+    hits.textContent = '';
+    hits.style.display = text ? '' : 'none';
+    $('rows').style.display = text ? 'none' : '';
+    if (!text) { restripe(); return; }
+    hits.textContent = T('Suche läuft …', 'Searching …');
+    ask('search', { text: text }, 120000).then(function (r) {
+      if (no !== searchNo) { return; }
+      hits.textContent = '';
+      r.hits.forEach(function (h) {
+        // flache Liste: ganzer Pfad als Name, ohne Aufklappen
+        addNode(hits, { nodeId: h.nodeId, name: h.path.slice(1).join(' / '), variable: h.variable, hasChildren: false,
+          type: h.type, comment: h.comment, value: h.value }, h.path, 0);
+      });
+      if (!r.hits.length) { hits.textContent = T('Nichts gefunden.', 'Nothing found.'); }
+      if (r.more) { hits.appendChild(el('div', { class: 'small' }, T('Es gibt mehr Treffer, bitte genauer suchen.', 'There are more hits, please refine.'))); }
+      refreshChecks();
+      restripe();
+    }).catch(function (e) { if (no === searchNo) { hits.textContent = ''; fail(e); } });
+  }
+  $('search').addEventListener('search', runSearch);
+  $('search').onkeydown = function (e) { if (e.key === 'Enter') { runSearch(); } };
+  $('search').oninput = function () { if (!$('search').value) { runSearch(); } };
+  $('resync').onclick = function () {
+    msg(T('Struktur wird gelesen …', 'Reading structure …'));
+    ask('resync', {}, 180000).then(function () { msg(T('Struktur neu eingelesen.', 'Structure re-read.'), 'ok'); loadState(true); }).catch(fail);
+  };
+
   // Aktuelle Werte: nur die gerade sichtbaren Zeilen, eine Leseanfrage alle 3 Sekunden, keine Abos
   function refreshValues() {
     var next = function () { setTimeout(refreshValues, 3000); };
     var view = $('tree').getBoundingClientRect();
-    var cells = Array.prototype.filter.call(document.querySelectorAll('#rows [data-value]'), function (c) {
+    var cells = Array.prototype.filter.call(document.querySelectorAll('#tree [data-value]'), function (c) {
       if (!isShown(c)) { return false; }
       var r = c.getBoundingClientRect();
       return r.bottom >= view.top && r.top <= view.bottom;
@@ -278,6 +332,7 @@
       $('approveText').textContent = T('Die Auswahl ergibt ' + pending + ' Datenpunkte. Neue werden erst nach deiner Bestätigung angelegt.',
         'The selection results in ' + pending + ' data points. New ones are created after you confirm.');
       renderSelection();
+      $('resync').style.display = r.dbChanges === 'button' ? '' : 'none';
       if (withTree) { loadTree(); }
     }).catch(fail);
   }

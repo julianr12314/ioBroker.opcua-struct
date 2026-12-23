@@ -4,13 +4,20 @@ const utils = require('@iobroker/adapter-core');
 const path = require('node:path');
 const { OpcClient } = require('./lib/opcClient');
 const { Engine } = require('./lib/engine');
-const { listChildren, readValues } = require('./lib/browse');
+const { listChildren, readValues, searchTree } = require('./lib/browse');
 
 /** Nur erlaubte Felder der Auswahl speichern */
 function cleanSelection(list) {
     return (Array.isArray(list) ? list : [])
         .filter(e => e && typeof e.nodeId === 'string' && Array.isArray(e.path))
-        .map(e => ({ nodeId: e.nodeId, path: e.path.map(String), group: String(e.group || ''), write: e.write !== false }));
+        .map(e => ({
+            nodeId: e.nodeId,
+            path: e.path.map(String),
+            group: String(e.group || ''),
+            write: e.write !== false,
+            exclude: String(e.exclude || ''),
+            json: e.json === true,
+        }));
 }
 
 class OpcuaStruct extends utils.Adapter {
@@ -19,10 +26,17 @@ class OpcuaStruct extends utils.Adapter {
         this.client = null;
         this.engine = null;
         this.stopping = false;
+        /** Baum-Zwischenspeicher für die Suche */
+        this.searchCache = {};
         this.on('ready', () => this.onReady().catch(e => this.log.error(`Start fehlgeschlagen: ${e.message}`)));
         this.on('stateChange', (id, state) => {
             if (state && !state.ack && this.engine) {
                 this.engine.write(id, state).catch(e => this.log.warn(`Schreiben ${id}: ${e.message}`));
+            }
+        });
+        this.on('objectChange', (id, obj) => {
+            if (obj && this.engine) {
+                this.engine.onObjectChange(id, obj).catch(e => this.log.warn(`Einstellungen ${id}: ${e.message}`));
             }
         });
         this.on('message', obj => this.onMessage(obj).catch(e => this.reply(obj, { error: e.message })));
@@ -31,17 +45,23 @@ class OpcuaStruct extends utils.Adapter {
 
     async onReady() {
         await this.setStateAsync('info.connection', { val: false, ack: true });
+        if (await this.repairInstanceObject()) {
+            return; // das Speichern startet die Instanz neu
+        }
         const c = this.config;
         if (!c.endpointUrl) {
             this.log.warn('Keine Server-Adresse eingetragen (Instanz-Einstellungen).');
             return;
         }
         await this.subscribeStatesAsync('vars.*');
+        await this.subscribeObjectsAsync('vars.*');
         this.client = new OpcClient({
             endpointUrl: c.endpointUrl,
             authType: c.authType,
             userName: c.userName,
             password: c.password,
+            userCertificate: c.userCertificate,
+            userPrivateKey: c.userPrivateKey,
             securityMode: c.securityMode,
             securityPolicy: c.securityPolicy,
             reconnectSeconds: c.reconnectSeconds,
@@ -52,6 +72,44 @@ class OpcuaStruct extends utils.Adapter {
         this.client.on('reconnected', () => this.onConnection(true));
         this.client.on('disconnected', () => this.onConnection(false));
         this.connectLoop();
+    }
+
+    /**
+     * Nach einem Update übernimmt ioBroker nicht immer alle neuen Angaben in die bestehende Instanz.
+     * Fehlt etwas (z. B. das Zahnrad für Datenpunkte), wird es hier ergänzt. Nutzerwerte bleiben unberührt.
+     */
+    async repairInstanceObject() {
+        const id = `system.adapter.${this.namespace}`;
+        const obj = await this.getForeignObjectAsync(id);
+        if (!obj) {
+            return false;
+        }
+        const io = require('./io-package.json');
+        // Jede Bedingung ist nach dem Ergänzen erfüllt, so kann keine Neustart-Schleife entstehen
+        const needed = {
+            adminUI: !obj.common.adminUI || obj.common.adminUI.custom !== 'json',
+            supportCustoms: obj.common.supportCustoms !== true,
+            messagebox: obj.common.messagebox !== true,
+            adminTab: !obj.common.adminTab,
+        };
+        const added = [];
+        for (const [key, missing] of Object.entries(needed)) {
+            if (missing) {
+                obj.common[key] = io.common[key];
+                added.push(key);
+            }
+        }
+        for (const [key, value] of Object.entries(io.native)) {
+            if (obj.native[key] === undefined) {
+                obj.native[key] = value;
+                added.push(key);
+            }
+        }
+        if (added.length) {
+            this.log.info(`Instanz-Einstellungen nach Update ergänzt (${added.join(', ')}), Neustart.`);
+            await this.setForeignObjectAsync(id, obj);
+        }
+        return added.length > 0;
     }
 
     /** Erstverbindung; schlägt das Anlegen der Sitzung fehl (z. B. falsches Passwort), später erneut versuchen */
@@ -97,8 +155,13 @@ class OpcuaStruct extends utils.Adapter {
                 connected: !!(this.client && this.client.connected),
                 dataPoints: (count && count.val) || 0,
                 pending: (pending && pending.val) || 0,
+                dbChanges: this.config.dbChanges || 'auto',
                 maxPoints: Math.max(Number(this.config.maxPoints) || 500, Number(this.config.approvedPoints) || 0),
             });
+            return;
+        }
+        if (obj.command === 'getGroups') {
+            this.reply(obj, [{ value: '', label: '–' }, ...(this.config.groups || []).filter(g => g.name).map(g => ({ value: g.name, label: g.name }))]);
             return;
         }
         if (obj.command === 'saveSelection') {
@@ -121,6 +184,13 @@ class OpcuaStruct extends utils.Adapter {
             case 'values':
                 this.reply(obj, { values: await readValues(this.client, (msg.nodeIds || []).slice(0, 500).map(String)) });
                 break;
+            case 'search':
+                this.reply(obj, await searchTree(this.client, msg.text, this.searchCache));
+                break;
+            case 'resync':
+                await this.engine.sync(true);
+                this.reply(obj, { ok: true });
+                break;
             case 'preview':
                 this.reply(obj, await this.engine.preview(msg.selection));
                 break;
@@ -142,6 +212,9 @@ class OpcuaStruct extends utils.Adapter {
         try {
             if (this.retry) {
                 this.clearTimeout(this.retry);
+            }
+            if (this.engine) {
+                this.engine.stop();
             }
             if (this.client) {
                 await Promise.race([this.client.stop(), new Promise(resolve => setTimeout(resolve, 3000))]);

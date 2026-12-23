@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (2026-12-23) – Schritt 2
+
+- Suche im Baum
+- Je Auswahl: Elemente nach Namen ausschließen (z. B. `Reserve`, `*_alt`), zusätzlich alles als JSON (`…_json`)
+- Je Datenpunkt (Zahnrad unter Objekte): Gruppe, Mindeständerung, Umrechnungsfaktor, Nachkommastellen
+- Adapter: Mindeständerung für alle Zahlen
+- Änderungen am DB: automatisch (wie bisher), nur per Knopf oder aus
+- Weggefallene Elemente: kennzeichnen (wie bisher), löschen oder ignorieren
+- Anmeldung mit Benutzer-Zertifikat (PEM)
+- Nach dem Update ergänzt der Adapter fehlende Angaben in der Instanz selbst (ein zusätzlicher Neustart)
+
 ## 0.3.0 (2026-12-23)
 
 - Auswahl-Baum besser lesbar: Werte größer und farbig (true grün, false grau, Zahlen blau)

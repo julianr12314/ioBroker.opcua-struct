@@ -1,6 +1,6 @@
 {
   "name": "iobroker.opcua-struct",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "OPC-UA-Client, der Structs, UDTs und Arrays bis zum einzelnen Element in eigene Datenpunkte auflöst (Fork-Idee von ioBroker.opcua)",
   "author": "Julian <julianr12314@users.noreply.github.com>",
   "license": "MIT",
@@ -31,7 +31,8 @@
   "dependencies": {
     "@iobroker/adapter-core": "^3.2.3",
     "node-opcua-certificate-manager": "^2.198.3",
-    "node-opcua-client": "^2.198.3"
+    "node-opcua-client": "^2.198.3",
+    "node-opcua-crypto": "^6.9.0"
   },
   "devDependencies": {
     "@iobroker/testing": "^6.3.4",

@@ -50,10 +50,49 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(root.children.map(c => c.name)).to.include('Objects');
                 const preview = await send('preview', { selection: [{ nodeId: 'ns=1;s=DB_Test.Motor', path: ['Objects', 'Motor'] }] });
                 expect(preview.count).to.equal(4);
+                const found = await send('search', { text: 'drehzahl' });
+                expect(found.hits).to.have.length(1);
+                const groups = await send('getGroups', {});
+                expect(groups.map(g => g.value)).to.include('standard');
                 const saved = await send('saveSelection', { selection: [] });
                 expect(saved.ok).to.equal(true);
                 const instance = await new Promise(resolve => harness.objects.getObject('system.adapter.opcua-struct.0', (_e, o) => resolve(o)));
                 expect(instance.native.selection).to.deep.equal([]);
+            });
+        });
+    },
+});
+
+// Update einer bestehenden Instanz: fehlende Angaben (Zahnrad) werden ergänzt, Nutzerwerte bleiben
+tests.integration(path.join(__dirname, '..'), {
+    defineAdditionalTests({ suite }) {
+        suite('Update von 0.3.0', getHarness => {
+            it('ergänzt die Instanz und behält die Einstellungen', async function () {
+                this.timeout(90000);
+                const harness = getHarness();
+                const id = 'system.adapter.opcua-struct.0';
+                const get = () => new Promise(resolve => harness.objects.getObject(id, (_e, o) => resolve(o)));
+                const obj = await get();
+                delete obj.common.supportCustoms;
+                obj.common.adminUI = { config: 'json' };
+                delete obj.native.dbChanges;
+                obj.native.endpointUrl = 'opc.tcp://127.0.0.1:1';
+                obj.native.maxPoints = 1234;
+                await new Promise(resolve => harness.objects.setObject(id, obj, resolve));
+                await harness.startAdapter();
+                let now;
+                for (let i = 0; i < 100; i++) {
+                    await new Promise(r => setTimeout(r, 200));
+                    now = await get();
+                    if (now.common.supportCustoms) {
+                        break;
+                    }
+                }
+                expect(now.common.supportCustoms).to.equal(true);
+                expect(now.common.adminUI.custom).to.equal('json');
+                expect(now.native.dbChanges).to.equal('auto');
+                expect(now.native.maxPoints).to.equal(1234);
+                expect(now.native.endpointUrl).to.equal('opc.tcp://127.0.0.1:1');
             });
         });
     },

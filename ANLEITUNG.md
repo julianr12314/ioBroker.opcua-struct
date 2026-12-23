@@ -1,18 +1,25 @@
-# Anleitung 0.3.0
+# Anleitung 0.4.0
 
 ## Update
 1. Admin → Adapter → „Aus eigener URL installieren“ → `https://github.com/julianr12314/ioBroker.opcua-struct`
-2. Instanz `opcua-struct.0` neu starten, falls sie nicht von selbst neu startet.
-3. Die Seite **OPC UA Struct** mit Strg+F5 neu laden.
+2. Instanz `opcua-struct.0` neu starten, falls sie nicht von selbst neu startet. Sie startet einmal zusätzlich, um die neuen Einstellungen zu ergänzen.
+3. Browser mit Strg+F5 neu laden.
 
 ## Testen
-1. Baum aufklappen: rechts stehen farbige Werte (true grün, false grau, Zahlen blau), daneben der Typ.
-2. Structs und Arrays sind fett, die Zeilen abwechselnd getönt.
-3. Ist die Tabelle zu schmal oder zu breit, unten rechts an der Ecke ziehen.
-4. Anhaken und Speichern wie bisher.
+1. Seite **OPC UA Struct**: oben rechts vom „Neu laden“ ins Suchfeld einen Namen tippen und Enter drücken. Feld leeren = wieder der Baum.
+2. Bei einem ausgewählten Struct „Elemente ausschließen“ (z. B. `Reserve`) und „als JSON“ setzen, speichern. Unter Objekte fehlen die ausgeschlossenen, `…_json` ist da.
+3. Unter Objekte bei einem Zahlen-Datenpunkt auf das Zahnrad: `opcua-struct.0` aktivieren, Faktor `0,1` und 1 Nachkommastelle setzen, speichern. Der Wert ändert sich sofort.
+4. Einen unkritischen Wert schreiben und in TIA prüfen (auch mit Faktor).
+5. Nur falls du ihn brauchst: Instanz-Einstellungen → Anmeldung „Zertifikat“.
+
+## Wo was eingestellt wird
+- Instanz-Einstellungen: Verbindung, Gruppen, Mindeständerung, Zeitstempel, DB-Änderungen, weggefallene Elemente, Grenze.
+- Seite „OPC UA Struct“: Auswahl, Gruppe, Schreiben, Ausschließen, JSON.
+- Zahnrad am Datenpunkt: Gruppe, Mindeständerung, Faktor, Nachkommastellen.
 
 ## Update-Hinweis
-Nur die Anzeige ändert sich. Verbindung, Gruppen, Auswahl und Datenpunkte bleiben erhalten.
+Verbindung, Gruppen, Auswahl, Datenpunkte und eigene Einstellungen bleiben erhalten. Die Voreinstellungen verhalten sich wie 0.3.0.
+„Weggefallene Elemente: löschen“ löscht auch Raum, Funktion und History-Einstellungen dieser Datenpunkte.
 
 ## Installation (neu)
 Wie beim Update, danach eine Instanz anlegen und die Server-Adresse eintragen.

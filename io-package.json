@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "news": {
+      "0.4.0": {
+        "de": "Schritt 2: Suche, Ausschließen, JSON je Auswahl, Faktor/Nachkommastellen/Mindeständerung je Datenpunkt, Zertifikat, Verhalten bei DB-Änderungen",
+        "en": "Step 2: search, exclude, JSON per selection, factor/decimals/min change per data point, certificate login, DB change handling"
+      },
       "0.3.0": {
         "de": "Baum besser lesbar: farbige Werte, Typ-Spalte, getönte Zeilen; Kommentar-Spalte nur bei eigenen Kommentaren",
         "en": "Easier to read tree: coloured values, type column, striped rows; comment column only for own comments"
@@ -60,7 +64,8 @@
       }
     ],
     "adminUI": {
-      "config": "json"
+      "config": "json",
+      "custom": "json"
     },
     "adminTab": {
       "name": {
@@ -74,13 +79,16 @@
     "messagebox": true,
     "supportedMessages": {
       "custom": true
-    }
+    },
+    "supportCustoms": true
   },
   "encryptedNative": [
-    "password"
+    "password",
+    "userPrivateKey"
   ],
   "protectedNative": [
-    "password"
+    "password",
+    "userPrivateKey"
   ],
   "native": {
     "endpointUrl": "opc.tcp://192.168.0.1:4840",
@@ -102,7 +110,12 @@
         "queueSize": 1
       }
     ],
-    "selection": []
+    "selection": [],
+    "userCertificate": "",
+    "userPrivateKey": "",
+    "minChange": 0,
+    "dbChanges": "auto",
+    "removedMode": "mark"
   },
   "objects": [],
   "instanceObjects": [
@@ -159,6 +172,22 @@
         "read": true,
         "write": false,
         "def": 0
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.structure",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Kennung der zuletzt gelesenen Auswahl",
+          "en": "Signature of the last read selection"
+        },
+        "type": "string",
+        "role": "state",
+        "read": true,
+        "write": false,
+        "def": ""
       },
       "native": {}
     }
