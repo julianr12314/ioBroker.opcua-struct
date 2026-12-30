@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "news": {
+      "0.5.0": {
+        "de": "Letzter Wert bleibt bei Störungen stehen (120 s einstellbar, danach als ungültig markiert), Neueinlesen wird wiederholt, leere Eingaben werden nicht mehr als 0 geschrieben",
+        "en": "Last value is held during faults (120 s, adjustable, then marked invalid), failed re-reads are retried, empty inputs are no longer written as 0"
+      },
       "0.4.1": {
         "de": "Nach dem Schreiben wird der Wert zurückgelesen (Taster/Quittieren bleiben nicht mehr auf 1)",
         "en": "Value is read back after writing (momentary bits no longer stay at 1)"
@@ -119,7 +123,8 @@
     "userPrivateKey": "",
     "minChange": 0,
     "dbChanges": "auto",
-    "removedMode": "mark"
+    "removedMode": "mark",
+    "holdSeconds": 120
   },
   "objects": [],
   "instanceObjects": [
@@ -141,6 +146,22 @@
         },
         "type": "boolean",
         "role": "indicator.connected",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.invalid",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Werte ungültig (Haltezeit abgelaufen)",
+          "en": "Values invalid (hold time expired)"
+        },
+        "type": "boolean",
+        "role": "indicator.alarm",
         "read": true,
         "write": false,
         "def": false

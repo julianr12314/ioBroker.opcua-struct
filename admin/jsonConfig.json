@@ -250,6 +250,18 @@
           "xs": 12,
           "md": 4
         },
+        "holdSeconds": {
+          "type": "number",
+          "label": {
+            "de": "Letzten Wert halten (s), danach als ungültig markieren",
+            "en": "Hold last value (s), then mark as invalid"
+          },
+          "min": 0,
+          "max": 3600,
+          "default": 120,
+          "xs": 12,
+          "md": 4
+        },
         "timestampSource": {
           "type": "select",
           "label": {

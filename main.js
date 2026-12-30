@@ -71,6 +71,8 @@ class OpcuaStruct extends utils.Adapter {
         this.client.on('connected', () => this.onConnection(true));
         this.client.on('reconnected', () => this.onConnection(true));
         this.client.on('disconnected', () => this.onConnection(false));
+        this.client.on('subscription_lost', () => this.engine.subscriptionLost());
+        this.engine.connectionLost(); // die Haltezeit zählt ab dem Start
         this.connectLoop();
     }
 
@@ -130,8 +132,11 @@ class OpcuaStruct extends utils.Adapter {
             return;
         }
         this.setState('info.connection', { val: connected, ack: true });
-        const job = connected ? this.engine.sync() : this.engine.markDisconnected();
-        job.catch(e => this.log.error(`Abgleich fehlgeschlagen: ${e.message}`));
+        if (connected) {
+            this.engine.sync().catch(() => {}); // meldet und wiederholt der Abgleich selbst
+        } else {
+            this.engine.connectionLost();
+        }
     }
 
     reply(obj, result) {
