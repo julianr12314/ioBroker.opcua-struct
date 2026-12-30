@@ -135,6 +135,7 @@ describe('Einstellungen (Schritt 2) gegen Test-Server', () => {
 
     it('kennzeichnet oder löscht weggefallene Elemente, ausgeschlossene nie', async () => {
         adapter.config.dbChanges = 'auto';
+        adapter.config.holdSeconds = 0; // ohne Haltezeit wird sofort gekennzeichnet
         const space = mock.server.engine.addressSpace;
         space.deleteNode(space.findNode('ns=1;s=Motor.Neu'));
         await engine.sync();

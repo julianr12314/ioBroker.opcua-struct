@@ -5,7 +5,7 @@ Gedacht für eine S7 (S7-1500), läuft **neben** dem vorhandenen Adapter `opcua`
 
 *English: an OPC UA client that resolves structs, UDTs and arrays down to single data points. It runs next to the original `opcua` adapter.*
 
-## Was er macht (Stand 0.4.1, Testversion)
+## Was er macht (Stand 0.5.0, Testversion)
 
 - Auf der Seite **OPC UA Struct** (Menü links im Admin) hakst du Ordner, DBs, Structs oder Variablen an. Angehaktes wird immer komplett aufgelöst.
 - Liefert der Server die Elemente einzeln (S7-1500), wird jedes Element einzeln gelesen und einzeln geschrieben.
@@ -14,6 +14,7 @@ Gedacht für eine S7 (S7-1500), läuft **neben** dem vorhandenen Adapter `opcua`
 - IDs: `opcua-struct.0.vars.<Pfad wie im Baum>`, z. B. `…vars.Objects.CPU.DataBlocksGlobal.DB_Test.Motor.Drehzahl`, Array-Elemente als `…Werte.0`.
 - Gruppen mit eigenem Intervall je Auswahl-Eintrag.
 - Im Baum stehen Kommentar und aktueller Wert. Liefert die S7 einen Kommentar, wird er zur Beschreibung des Datenpunkts.
+- Bei Abbruch bleibt der letzte gültige Wert stehen. Nach 120 s (einstellbar) wird er als ungültig gekennzeichnet und `info.invalid` wird true.
 - Suche im Baum; je Auswahl Ausschlussmuster und ein zusätzlicher JSON-Datenpunkt.
 - Je Datenpunkt (Zahnrad) Gruppe, Mindeständerung, Faktor und Nachkommastellen; Anmeldung anonym, mit Passwort oder Zertifikat.
 - Von sich aus wird nichts gelöscht (Löschen weggefallener Elemente ist einstellbar). Verschwundene Elemente werden nur markiert (`native.missing`), abgewählte mit `native.deselected`.

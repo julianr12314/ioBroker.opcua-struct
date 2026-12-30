@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 (2026-12-30)
+
+- Neu: Der letzte gültige Wert bleibt stehen, wenn die Verbindung abbricht oder die S7 einen Wert kurz nicht liefert. Es wird nie ein leerer Wert oder eine 0 eingetragen.
+- Neu: „Letzten Wert halten (s)“ (Reiter Erweitert, Standard 120). Dauert die Störung länger, bleibt der Wert stehen, wird aber als ungültig gekennzeichnet (`q`), `info.invalid` wird true und es gibt eine einzige Warnung im Log.
+- Behoben: Schlug das Einlesen nach dem Wiederverbinden fehl, kamen bis zur nächsten Trennung keine Werte mehr. Der Adapter wiederholt es jetzt nach 5 s bis 1 min.
+- Behoben: Variablen, die beim Einlesen kurz nicht lesbar waren, wurden aufgegeben. Sie werden jetzt erneut geprüft.
+- Behoben: Bricht der Server nur das Abonnement ab, wird es neu angelegt.
+- Behoben: Leere Eingaben (null oder leeres Feld) wurden als 0 in die S7 geschrieben. Sie werden jetzt mit einer Warnung abgelehnt.
+- Behoben: „Neu verbinden nach“ mit 1 s verhinderte die Verbindung.
+
 ## 0.4.1 (2026-12-23)
 
 - Behoben: Setzt die SPS einen geschriebenen Wert sofort zurück (Taster, Quittieren), blieb er in ioBroker stehen. Der Adapter liest ihn jetzt nach Abtast- plus Sendeintervall zurück und trägt den echten Stand ein.
