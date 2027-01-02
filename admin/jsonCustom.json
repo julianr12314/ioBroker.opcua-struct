@@ -13,6 +13,47 @@
       "sm": 6,
       "md": 3
     },
+    "read": {
+      "type": "select",
+      "label": {
+        "de": "Lesen",
+        "en": "Reading"
+      },
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "label": {
+            "de": "Wie in der Auswahl",
+            "en": "As in selection"
+          }
+        },
+        {
+          "value": "live",
+          "label": {
+            "de": "Dauernd überwachen",
+            "en": "Monitor"
+          }
+        },
+        {
+          "value": "poll",
+          "label": {
+            "de": "Im Takt lesen",
+            "en": "Read cyclically"
+          }
+        },
+        {
+          "value": "demand",
+          "label": {
+            "de": "Nur bei Bedarf lesen",
+            "en": "Read on demand only"
+          }
+        }
+      ],
+      "xs": 12,
+      "sm": 6,
+      "md": 3
+    },
     "minChange": {
       "type": "number",
       "min": 0,

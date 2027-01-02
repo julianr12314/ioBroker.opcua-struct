@@ -41,6 +41,13 @@ tests.integration(path.join(__dirname, '..'), {
                 await wait(s => s && s.ack && s.val === 700);
                 expect(mock.data['Motor.Drehzahl']).to.equal(700);
 
+                // ohne Kritisches wird nichts überwacht; der Knopf liest trotzdem alles
+                const other = key => new Promise(resolve => harness.states.getState(`opcua-struct.0.${key}`, (_e, s) => resolve(s)));
+                expect((await other('info.monitored')).val).to.equal(0);
+                mock.data['Motor.Drehzahl'] = 701;
+                await new Promise(resolve => harness.states.setState('opcua-struct.0.info.readAll', { val: true, ack: false, from: 'system.adapter.test.0' }, resolve));
+                await wait(s => s && s.val === 701);
+
                 // Befehle der Auswahl-Seite
                 const send = (command, message) => new Promise(resolve => harness.sendTo('opcua-struct.0', command, message, resolve));
                 const info = await send('getSelection', {});
@@ -50,6 +57,8 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(root.children.map(c => c.name)).to.include('Objects');
                 const preview = await send('preview', { selection: [{ nodeId: 'ns=1;s=DB_Test.Motor', path: ['Objects', 'Motor'] }] });
                 expect(preview.count).to.equal(4);
+                expect(preview.plan).to.deep.equal({ live: 0, poll: 4, demand: 0, unused: 0 });
+                expect((await send('readAll', {})).count).to.equal(4);
                 const found = await send('search', { text: 'drehzahl' });
                 expect(found.hits).to.have.length(1);
                 const groups = await send('getGroups', {});
@@ -76,6 +85,8 @@ tests.integration(path.join(__dirname, '..'), {
                 delete obj.common.supportCustoms;
                 obj.common.adminUI = { config: 'json' };
                 delete obj.native.dbChanges;
+                delete obj.native.pollSeconds;
+                delete obj.native.usedMarker;
                 obj.native.endpointUrl = 'opc.tcp://127.0.0.1:1';
                 obj.native.maxPoints = 1234;
                 await new Promise(resolve => harness.objects.setObject(id, obj, resolve));
@@ -92,6 +103,8 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(now.common.adminUI.custom).to.equal('json');
                 expect(now.native.dbChanges).to.equal('auto');
                 expect(now.native.maxPoints).to.equal(1234);
+                expect(now.native.pollSeconds).to.equal(10);
+                expect(now.native.usedMarker).to.equal('Einst.Benutzt');
                 expect(now.native.endpointUrl).to.equal('opc.tcp://127.0.0.1:1');
             });
         });

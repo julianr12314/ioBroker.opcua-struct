@@ -1,11 +1,23 @@
-# Anleitung 0.5.0
+# Anleitung 0.6.0
 
 ## Update
 1. Admin → Adapter → „Aus eigener URL installieren“ → `https://github.com/julianr12314/ioBroker.opcua-struct`
 2. Instanz `opcua-struct.0` neu starten, falls sie nicht von selbst neu startet. Sie startet einmal zusätzlich, um die neuen Einstellungen zu ergänzen.
 3. Browser mit Strg+F5 neu laden.
 
-## Testen
+## Testen (neu in 0.6.0)
+1. Im Log steht nach dem Start „Abgleich fertig: … überwacht, … im Takt, … bei Bedarf, … nicht benutzt“. `info.monitored` ist jetzt klein.
+2. Seite **OPC UA Struct**: „Alles jetzt lesen“ drücken. Danach stehen auch die Werte der nicht benutzten Plätze da.
+3. In TIA `Einst.Benutzt` am Zimmer und an einem Licht auf true setzen: nach höchstens etwa 10 s je Ebene liest der Adapter den Platz mit.
+4. In TIA eine Einstellung dieses Lichts ändern: ioBroker zeigt sie erst nach „Alles jetzt lesen“ (oder mit eigenem Takt für Einstellungen).
+5. Ein Licht schalten: `Anz.Ein` ändert sich sofort.
+
+## Lesearten einstellen
+- Instanz-Einstellungen, Reiter **Lesen**: was kritisch ist, was Einstellungen sind, Kennung „Platz benutzt“, beide Takte.
+- Muster sind Teile des Pfads, `*` steht für beliebige Zeichen in einem Teil: `Licht.*.Anz.Ein` trifft jedes Licht.
+- Ausnahmen: je Auswahl (Spalte „Lesen“) oder je Datenpunkt (Zahnrad, „Lesen“).
+
+## Testen (Grundfunktionen)
 - **Kurze Trennung:** Netzwerkkabel der S7 für etwa 1 Minute ziehen (oder in TIA laden). Unter Objekte bleiben alle Werte stehen, `info.connection` wird false, `info.invalid` bleibt false. Nach dem Verbinden kommen wieder neue Werte.
 - **Lange Trennung:** länger als 2 Minuten. Die Werte bleiben stehen, `info.invalid` wird true und im Log steht eine einzige Warnung. Nach dem Verbinden geht `info.invalid` wieder auf false.
 
@@ -22,7 +34,7 @@
 - Zahnrad am Datenpunkt: Gruppe, Mindeständerung, Faktor, Nachkommastellen.
 
 ## Update-Hinweis
-Verbindung, Gruppen, Auswahl, Datenpunkte und eigene Einstellungen bleiben erhalten. Die Haltezeit steht nach dem Update auf 120 s.
+Verbindung, Gruppen, Auswahl, Datenpunkte, Werte und eigene Einstellungen bleiben erhalten. Angehakte DBs und Structs werden nach dem Update nach den neuen Regeln gelesen, einzeln angehakte Werte weiter dauernd überwacht. Bei nicht benutzten Plätzen bleibt der zuletzt gelesene Wert stehen.
 „Weggefallene Elemente: löschen“ löscht auch Raum, Funktion und History-Einstellungen dieser Datenpunkte.
 
 ## Installation (neu)

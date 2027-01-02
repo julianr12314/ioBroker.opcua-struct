@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 (2027-01-02)
+
+- Neu: Dauernd überwacht wird nur noch Kritisches. Startwert: Störung und Warnung, Ein/Aus der Lichter, Rollo-Stellung, Kontakte (Tür und Fenster) und Schloss. Die Liste ist einstellbar (Instanz-Einstellungen, Reiter „Lesen“).
+- Neu: Einzeln angehakte Werte werden immer überwacht, so wie bisher (z. B. Rauchmelder, Toggle, Quittieren).
+- Neu: Alle übrigen Anzeigen und Messwerte liest der Adapter in Blöcken, Standard alle 10 s. Das zählt in der S7 nicht zu den überwachten Elementen.
+- Neu: Einstellungen (`Einst`, `Kenn`) liest er beim Start, nach jedem Schreiben in den Platz und auf Knopfdruck, auf Wunsch auch im eigenen Takt.
+- Neu: Von nicht benutzten Plätzen (`Einst.Benutzt` = false) liest er nur dieses Bit. Wird der Platz eingeschaltet, kommt der Rest von selbst dazu.
+- Neu: Knopf „Alles jetzt lesen“ auf der Auswahl-Seite und als Datenpunkt `info.readAll`, auch für nicht benutzte Plätze.
+- Neu: Leseart je Auswahl und je Datenpunkt (Zahnrad) fest wählbar: dauernd, im Takt, bei Bedarf.
+- Neu: `info.monitored` zeigt, wie viele Elemente überwacht werden; die Vorschau zeigt die Aufteilung.
+- Behoben: Lehnte die S7 weitere überwachte Elemente ab, blieben Werte ohne Meldung leer. Jetzt steht eine Warnung im Log und die Werte werden stattdessen im Takt gelesen.
+- Behoben: Datenpunkte, die noch nie einen Wert bekamen, werden nach der Haltezeit als ungültig gekennzeichnet.
+
 ## 0.5.0 (2026-12-30)
 
 - Neu: Der letzte gültige Wert bleibt stehen, wenn die Verbindung abbricht oder die S7 einen Wert kurz nicht liefert. Es wird nie ein leerer Wert oder eine 0 eingetragen.
