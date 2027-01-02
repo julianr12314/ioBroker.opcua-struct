@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "news": {
+      "0.6.0": {
+        "de": "Nur noch Kritisches wird dauernd überwacht, der Rest in Blöcken gelesen, Einstellungen bei Bedarf, nicht benutzte Plätze gar nicht. Warnung, wenn die S7 keine weiteren Elemente überwacht",
+        "en": "Only critical values are monitored, the rest is read in blocks, settings on demand, unused slots not at all. Warning when the PLC refuses further monitored items"
+      },
       "0.5.0": {
         "de": "Letzter Wert bleibt bei Störungen stehen (120 s einstellbar, danach als ungültig markiert), Neueinlesen wird wiederholt, leere Eingaben werden nicht mehr als 0 geschrieben",
         "en": "Last value is held during faults (120 s, adjustable, then marked invalid), failed re-reads are retried, empty inputs are no longer written as 0"
@@ -124,7 +128,12 @@
     "minChange": 0,
     "dbChanges": "auto",
     "removedMode": "mark",
-    "holdSeconds": 120
+    "holdSeconds": 120,
+    "livePatterns": "Anz.*Stoerung, Anz.*Warnung, Licht.*.Anz.Ein, Rollo.*.Anz.Ist_Proz, Kontakt.*.Anz.Offen, Schloss.*.Anz.Verriegelt",
+    "settingsPatterns": "Einst, Kenn",
+    "usedMarker": "Einst.Benutzt",
+    "pollSeconds": 10,
+    "settingsSeconds": 0
   },
   "objects": [],
   "instanceObjects": [
@@ -181,6 +190,38 @@
         "read": true,
         "write": false,
         "def": 0
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.monitored",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Dauernd überwachte Elemente in der S7",
+          "en": "Monitored items in the PLC"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false,
+        "def": 0
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.readAll",
+      "type": "state",
+      "common": {
+        "name": {
+          "de": "Alles jetzt einmal lesen",
+          "en": "Read everything once now"
+        },
+        "type": "boolean",
+        "role": "button",
+        "read": false,
+        "write": true,
+        "def": false
       },
       "native": {}
     },

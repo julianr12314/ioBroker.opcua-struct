@@ -58,6 +58,7 @@
     <h3 data-i18n="server">Baum des Servers</h3>
     <button id="reload" data-i18n="reload">Neu laden</button>
     <button id="resync" data-i18n="resync" style="display:none">Struktur neu aus der S7 einlesen</button>
+    <button id="readAll" data-i18n="readAll">Alles jetzt lesen</button>
     <input type="search" id="search" data-i18n-ph="searchPh" placeholder="Suchen (Name, Enter)">
     <div id="tree">
       <div class="head"><span class="nm">Name</span><span class="cm" data-i18n="comment">Kommentar</span><span class="ty" data-i18n="type">Typ</span><span class="vl" data-i18n="value">Wert</span></div>
@@ -67,7 +68,7 @@
   </div>
   <div class="col">
     <h3 data-i18n="selected">Ausgewählt</h3>
-    <table><thead><tr><th data-i18n="path">Pfad</th><th data-i18n="group">Gruppe</th><th data-i18n="write">Schreiben</th><th></th></tr></thead><tbody id="sel"></tbody></table>
+    <table><thead><tr><th data-i18n="path">Pfad</th><th data-i18n="group">Gruppe</th><th data-i18n="read">Lesen</th><th data-i18n="write">Schreiben</th><th></th></tr></thead><tbody id="sel"></tbody></table>
     <p>
       <button id="previewBtn" data-i18n="preview">Vorschau: wie viele Datenpunkte?</button>
       <button id="save" class="primary" data-i18n="save" disabled>Speichern</button>
@@ -89,7 +90,7 @@
   var EN = {
     title: 'OPC UA Struct – selection', help: 'Everything you tick is resolved completely, down to the last element. Unticked items are not created.',
     approve: 'Confirm creation', server: 'Server tree', reload: 'Reload', selected: 'Selected', path: 'Path', group: 'Group', write: 'Write',
-    preview: 'Preview: how many data points?', resync: 'Re-read structure from PLC', searchPh: 'Search (name, Enter)', save: 'Save', comment: 'Comment', type: 'Type', value: 'Value'
+    preview: 'Preview: how many data points?', resync: 'Re-read structure from PLC', searchPh: 'Search (name, Enter)', save: 'Save', readAll: 'Read everything now', read: 'Reading', comment: 'Comment', type: 'Type', value: 'Value'
   };
   var T = function (de, en) { return lang === 'de' ? de : en; };
   if (lang === 'en') {
@@ -155,6 +156,15 @@
       });
       sel.onchange = function () { s.group = sel.value; setDirty(); };
       var tdG = el('td'); tdG.appendChild(sel); tr.appendChild(tdG);
+      var rd = el('select', { title: T('Nach Regeln: Kritisches überwachen, Einstellungen bei Bedarf, Rest im Takt (Instanz-Einstellungen, Reiter Lesen)',
+        'By rules: monitor critical values, settings on demand, rest cyclically (instance settings, tab Reading)') });
+      [['', T('nach Regeln', 'by rules')], ['live', T('dauernd', 'monitored')], ['poll', T('im Takt', 'cyclic')], ['demand', T('bei Bedarf', 'on demand')]].forEach(function (m) {
+        var o = el('option', { value: m[0] }, m[1]);
+        if (m[0] === (s.read || '')) { o.selected = true; }
+        rd.appendChild(o);
+      });
+      rd.onchange = function () { s.read = rd.value; setDirty(); };
+      var tdR = el('td'); tdR.appendChild(rd); tr.appendChild(tdR);
       var chk = el('input', { type: 'checkbox' }); chk.checked = s.write !== false;
       chk.onchange = function () { s.write = chk.checked; setDirty(); };
       var tdW = el('td'); tdW.appendChild(chk); tr.appendChild(tdW);
@@ -163,7 +173,7 @@
       var tdD = el('td'); tdD.appendChild(del); tr.appendChild(tdD);
       body.appendChild(tr);
       // zweite Zeile: Ausschließen und JSON
-      var opts = el('td', { colspan: '4', class: 'opts' });
+      var opts = el('td', { colspan: '5', class: 'opts' });
       var ex = el('input', { type: 'text', placeholder: T('Ausschließen, z. B. Reserve, *_alt', 'Exclude, e.g. Reserve, *_old') });
       ex.value = s.exclude || '';
       ex.oninput = function () { s.exclude = ex.value; setDirty(); };
@@ -177,7 +187,7 @@
       var tr2 = el('tr'); tr2.appendChild(opts); body.appendChild(tr2);
     });
     if (!selection.length) {
-      var tr = el('tr'); tr.appendChild(el('td', { colspan: '4', class: 'small' }, T('Noch nichts ausgewählt.', 'Nothing selected yet.'))); body.appendChild(tr);
+      var tr = el('tr'); tr.appendChild(el('td', { colspan: '5', class: 'small' }, T('Noch nichts ausgewählt.', 'Nothing selected yet.'))); body.appendChild(tr);
     }
   }
 
@@ -291,6 +301,13 @@
     ask('resync', {}, 180000).then(function () { msg(T('Struktur neu eingelesen.', 'Structure re-read.'), 'ok'); loadState(true); }).catch(fail);
   };
 
+  $('readAll').onclick = function () {
+    msg(T('Alles wird gelesen …', 'Reading everything …'));
+    ask('readAll', {}, 120000).then(function (r) {
+      msg(r.count + T(' Datenpunkte gelesen, auch Einstellungen und nicht benutzte Plätze.', ' data points read, including settings and unused slots.'), 'ok');
+    }).catch(fail);
+  };
+
   // Aktuelle Werte: nur die gerade sichtbaren Zeilen, eine Leseanfrage alle 3 Sekunden, keine Abos
   function refreshValues() {
     var next = function () { setTimeout(refreshValues, 3000); };
@@ -327,7 +344,7 @@
       groups = r.groups && r.groups.length ? r.groups : ['standard'];
       pending = r.pending;
       $('status').textContent = (r.connected ? T('Verbunden. ', 'Connected. ') : T('Nicht verbunden. ', 'Not connected. ')) +
-        r.dataPoints + T(' aktive Datenpunkte. Nachfrage ab mehr als ', ' active data points. Asking above ') + r.maxPoints + '.';
+        r.dataPoints + T(' aktive Datenpunkte, davon dauernd überwacht: ', ' active data points, monitored: ') + r.monitored + T('. Nachfrage ab mehr als ', '. Asking above ') + r.maxPoints + '.';
       $('approve').style.display = pending ? 'block' : 'none';
       $('approveText').textContent = T('Die Auswahl ergibt ' + pending + ' Datenpunkte. Neue werden erst nach deiner Bestätigung angelegt.',
         'The selection results in ' + pending + ' data points. New ones are created after you confirm.');
@@ -353,6 +370,8 @@
     ask('preview', { selection: selection }, 120000).then(function (r) {
       $('previewOut').textContent = r.count + T(' Datenpunkte, davon nur lesbar: ', ' data points, read only: ') + r.readOnly + '.';
       var list = el('div');
+      list.appendChild(el('div', {}, T('Dauernd überwacht: ', 'Monitored: ') + r.plan.live + T(', im Takt: ', ', cyclic: ') + r.plan.poll +
+        T(', bei Bedarf: ', ', on demand: ') + r.plan.demand + T(', nicht benutzt: ', ', not in use: ') + r.plan.unused + '.'));
       r.sample.forEach(function (s) { list.appendChild(el('div', {}, 'vars.' + s)); });
       if (r.count > r.sample.length) { list.appendChild(el('div', {}, '…')); }
       $('previewOut').appendChild(list);

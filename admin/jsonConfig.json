@@ -171,6 +171,91 @@
         }
       }
     },
+    "reading": {
+      "type": "panel",
+      "label": {
+        "de": "Lesen",
+        "en": "Reading"
+      },
+      "items": {
+        "_readHint": {
+          "type": "staticText",
+          "xs": 12,
+          "text": {
+            "de": "Dauernd überwacht wird nur Kritisches, denn die S7 hat dafür eine Grenze (alle Clients zusammen). Alles andere wird in Blöcken gelesen und zählt nicht dazu. Einzeln angehakte Werte werden immer überwacht. Je Auswahl und je Datenpunkt (Zahnrad) kannst du davon abweichen.",
+            "en": "Only critical values are monitored, because the PLC limits monitored items (for all clients together). Everything else is read in blocks and does not count. Values ticked individually are always monitored. You can override this per selection and per data point (gear icon)."
+          }
+        },
+        "livePatterns": {
+          "type": "text",
+          "newLine": true,
+          "minRows": 2,
+          "maxRows": 6,
+          "label": {
+            "de": "Kritisch, dauernd überwacht",
+            "en": "Critical, monitored"
+          },
+          "help": {
+            "de": "Teile des Pfads, durch Komma getrennt. * = beliebig innerhalb eines Teils, z. B. Licht.*.Anz.Ein. Leer = nichts.",
+            "en": "Parts of the path, separated by commas. * = anything within one part, e.g. Licht.*.Anz.Ein. Empty = nothing."
+          },
+          "xs": 12
+        },
+        "settingsPatterns": {
+          "type": "text",
+          "newLine": true,
+          "minRows": 2,
+          "maxRows": 6,
+          "label": {
+            "de": "Einstellungen, nur bei Bedarf gelesen",
+            "en": "Settings, read on demand only"
+          },
+          "help": {
+            "de": "Beim Start, nach dem Schreiben und auf Knopfdruck. Gleiche Schreibweise wie oben.",
+            "en": "On start, after writing and by button. Same notation as above."
+          },
+          "xs": 12
+        },
+        "usedMarker": {
+          "type": "text",
+          "newLine": true,
+          "label": {
+            "de": "Kennung „Platz benutzt“ (Pfadende)",
+            "en": "Marker \"slot in use\" (end of path)"
+          },
+          "help": {
+            "de": "Steht dieser Wert auf false, wird vom ganzen Platz nur er gelesen. Leer = aus.",
+            "en": "If this value is false, it is the only one read from the slot. Empty = off."
+          },
+          "xs": 12,
+          "md": 4
+        },
+        "pollSeconds": {
+          "type": "number",
+          "label": {
+            "de": "Übrige Werte lesen alle (s)",
+            "en": "Read other values every (s)"
+          },
+          "min": 1,
+          "max": 3600,
+          "default": 10,
+          "xs": 12,
+          "md": 4
+        },
+        "settingsSeconds": {
+          "type": "number",
+          "label": {
+            "de": "Einstellungen zusätzlich lesen alle (s, 0 = aus)",
+            "en": "Additionally read settings every (s, 0 = off)"
+          },
+          "min": 0,
+          "max": 86400,
+          "default": 0,
+          "xs": 12,
+          "md": 4
+        }
+      }
+    },
     "groups": {
       "type": "panel",
       "label": {
@@ -181,8 +266,8 @@
         "groups": {
           "type": "table",
           "label": {
-            "de": "Gruppen mit eigenem Intervall. Die erste Zeile gilt, wenn eine Auswahl keine Gruppe hat.",
-            "en": "Groups with own interval. The first row applies if a selection has no group."
+            "de": "Intervalle für überwachte Werte. Die erste Zeile gilt, wenn eine Auswahl keine Gruppe hat.",
+            "en": "Intervals for monitored values. The first row applies if a selection has no group."
           },
           "items": [
             {

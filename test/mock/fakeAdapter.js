@@ -1,7 +1,9 @@
 'use strict';
 
 /** Minimaler ioBroker-Ersatz: hält Objekte und States im Speicher */
-function createFakeAdapter(config) {
+function createFakeAdapter(given) {
+    // wo es nicht um die Lesearten geht, wird alles überwacht
+    const config = { livePatterns: '*', ...given };
     const objects = {};
     const states = {};
     const ns = 'opcua-struct.0';

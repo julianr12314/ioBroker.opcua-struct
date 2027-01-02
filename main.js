@@ -4,6 +4,7 @@ const utils = require('@iobroker/adapter-core');
 const path = require('node:path');
 const { OpcClient } = require('./lib/opcClient');
 const { Engine } = require('./lib/engine');
+const { readMode } = require('./lib/plan');
 const { listChildren, readValues, searchTree } = require('./lib/browse');
 
 /** Nur erlaubte Felder der Auswahl speichern */
@@ -17,6 +18,7 @@ function cleanSelection(list) {
             write: e.write !== false,
             exclude: String(e.exclude || ''),
             json: e.json === true,
+            read: readMode(e.read),
         }));
 }
 
@@ -30,7 +32,12 @@ class OpcuaStruct extends utils.Adapter {
         this.searchCache = {};
         this.on('ready', () => this.onReady().catch(e => this.log.error(`Start fehlgeschlagen: ${e.message}`)));
         this.on('stateChange', (id, state) => {
-            if (state && !state.ack && this.engine) {
+            if (!state || state.ack || !this.engine) {
+                return;
+            }
+            if (id === `${this.namespace}.info.readAll`) {
+                this.readAll().catch(e => this.log.warn(`Alles lesen: ${e.message}`));
+            } else {
                 this.engine.write(id, state).catch(e => this.log.warn(`Schreiben ${id}: ${e.message}`));
             }
         });
@@ -54,6 +61,7 @@ class OpcuaStruct extends utils.Adapter {
             return;
         }
         await this.subscribeStatesAsync('vars.*');
+        await this.subscribeStatesAsync('info.readAll');
         await this.subscribeObjectsAsync('vars.*');
         this.client = new OpcClient({
             endpointUrl: c.endpointUrl,
@@ -139,6 +147,13 @@ class OpcuaStruct extends utils.Adapter {
         }
     }
 
+    /** Knopf „Alles jetzt lesen“ (Seite und Datenpunkt info.readAll) */
+    async readAll() {
+        const count = await this.engine.readAll();
+        await this.setStateAsync('info.readAll', { val: false, ack: true });
+        return count;
+    }
+
     reply(obj, result) {
         if (obj.callback) {
             this.sendTo(obj.from, obj.command, result, obj.callback);
@@ -154,11 +169,13 @@ class OpcuaStruct extends utils.Adapter {
         if (obj.command === 'getSelection') {
             const pending = await this.getStateAsync('info.pendingPoints');
             const count = await this.getStateAsync('info.dataPoints');
+            const monitored = await this.getStateAsync('info.monitored');
             this.reply(obj, {
                 selection: this.config.selection || [],
                 groups: (this.config.groups || []).map(g => g.name).filter(Boolean),
                 connected: !!(this.client && this.client.connected),
                 dataPoints: (count && count.val) || 0,
+                monitored: (monitored && monitored.val) || 0,
                 pending: (pending && pending.val) || 0,
                 dbChanges: this.config.dbChanges || 'auto',
                 maxPoints: Math.max(Number(this.config.maxPoints) || 500, Number(this.config.approvedPoints) || 0),
@@ -195,6 +212,9 @@ class OpcuaStruct extends utils.Adapter {
             case 'resync':
                 await this.engine.sync(true);
                 this.reply(obj, { ok: true });
+                break;
+            case 'readAll':
+                this.reply(obj, { count: await this.readAll() });
                 break;
             case 'preview':
                 this.reply(obj, await this.engine.preview(msg.selection));
