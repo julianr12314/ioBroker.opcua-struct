@@ -57,7 +57,7 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(root.children.map(c => c.name)).to.include('Objects');
                 const preview = await send('preview', { selection: [{ nodeId: 'ns=1;s=DB_Test.Motor', path: ['Objects', 'Motor'] }] });
                 expect(preview.count).to.equal(4);
-                expect(preview.plan).to.deep.equal({ live: 0, poll: 4, demand: 0, unused: 0 });
+                expect(preview.plan).to.deep.equal({ live: 0, medium: 0, poll: 4, demand: 0, unused: 0 });
                 expect((await send('readAll', {})).count).to.equal(4);
                 const found = await send('search', { text: 'drehzahl' });
                 expect(found.hits).to.have.length(1);

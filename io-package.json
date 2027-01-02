@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "opcua-struct",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "news": {
+      "0.7.0": {
+        "de": "Nach dem Schreiben oder Schalten wird der ganze Platz sofort nachgelesen und kurz danach noch einmal. Neue Stufe „mittel“ (2 s) für Helligkeit, Farbtemperatur und Status",
+        "en": "After writing or switching the whole slot is re-read at once and again shortly after. New level \"medium\" (2 s) for brightness, colour temperature and status"
+      },
       "0.6.0": {
         "de": "Nur noch Kritisches wird dauernd überwacht, der Rest in Blöcken gelesen, Einstellungen bei Bedarf, nicht benutzte Plätze gar nicht. Warnung, wenn die S7 keine weiteren Elemente überwacht",
         "en": "Only critical values are monitored, the rest is read in blocks, settings on demand, unused slots not at all. Warning when the PLC refuses further monitored items"
@@ -130,10 +134,14 @@
     "removedMode": "mark",
     "holdSeconds": 120,
     "livePatterns": "Anz.*Stoerung, Anz.*Warnung, Licht.*.Anz.Ein, Rollo.*.Anz.Ist_Proz, Kontakt.*.Anz.Offen, Schloss.*.Anz.Verriegelt",
+    "mediumPatterns": "Licht.*.Anz.Ist, Anz.Status",
     "settingsPatterns": "Einst, Kenn",
     "usedMarker": "Einst.Benutzt",
+    "mediumSeconds": 2,
     "pollSeconds": 10,
-    "settingsSeconds": 0
+    "settingsSeconds": 0,
+    "followFirstMs": 100,
+    "followSecondMs": 1000
   },
   "objects": [],
   "instanceObjects": [

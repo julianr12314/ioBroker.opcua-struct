@@ -36,10 +36,17 @@
           }
         },
         {
+          "value": "medium",
+          "label": {
+            "de": "Mittel lesen",
+            "en": "Read at medium level"
+          }
+        },
+        {
           "value": "poll",
           "label": {
-            "de": "Im Takt lesen",
-            "en": "Read cyclically"
+            "de": "Langsam lesen",
+            "en": "Read slowly"
           }
         },
         {

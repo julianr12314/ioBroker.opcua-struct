@@ -81,7 +81,7 @@ describe('Lesearten gegen Test-Server', () => {
             return original.call(client, ids);
         };
         adapter = createFakeAdapter({
-            livePatterns: DEFAULT_LIVE, pollSeconds: 0.3, holdSeconds: 1,
+            livePatterns: DEFAULT_LIVE, pollSeconds: 0.3, mediumSeconds: 0.2, followFirstMs: 20, followSecondMs: 400, holdSeconds: 1,
             groups: [{ name: 'standard', publishingInterval: 100, samplingInterval: 50 }],
             selection: [{ nodeId: 'ns=1;s=Z', path: ['Z'] }, { nodeId: 'ns=1;s=DB_Test.Gesamt_F', path: ['F'] }],
         });
@@ -121,6 +121,60 @@ describe('Lesearten gegen Test-Server', () => {
         await waitFor(() => val('Licht.0.Einst.Dauer') === 9, 1500);
         await engine.write(full('Licht.0.Anz.Rest'), { val: 2 });
         await waitFor(() => val('Licht.0.Einst.Dauer') === 77, 2000);
+    });
+
+    describe('sofort nachlesen', () => {
+        before(async () => {
+            // lange Takte: was hier schnell ankommt, kommt vom Nachlesen
+            await sleep(600);
+            Object.assign(adapter.config, { pollSeconds: 60, mediumSeconds: 60 });
+            values['Licht.0.Anz.Ein'] = true;
+            await engine.sync();
+            await sleep(300);
+        });
+        after(async () => {
+            Object.assign(adapter.config, { pollSeconds: 0.3, mediumSeconds: 0.2 });
+            await engine.sync();
+        });
+
+        it('nach dem Schreiben den ganzen Platz zweimal, andere Plätze nicht', async () => {
+            reads = [];
+            values['Anz.Belegt'] = !values['Anz.Belegt'];
+            await engine.write(full('Licht.0.Kenn.BMK'), { val: 'E2' });
+            values['Licht.0.Anz.Rest'] = 41;
+            await waitFor(() => val('Licht.0.Anz.Rest') === 41, 300);
+            values['Licht.0.Anz.Rest'] = 42; // die S7 braucht etwas länger
+            await sleep(600);
+            expect(val('Licht.0.Anz.Rest')).to.equal(42);
+            expect(reads.filter(r => r === 'Licht.0.Einst.Dauer')).to.have.length(2);
+            expect(reads).to.not.include('Anz.Belegt');
+            expect(reads).to.not.include('Licht.0.Anz.Ein'); // überwacht, meldet die S7 selbst
+        });
+
+        it('wenn in der S7 geschaltet wird (Wandtaster)', async () => {
+            reads = [];
+            values['Licht.0.Anz.Rest'] = 50;
+            values['Licht.0.Anz.Ein'] = false;
+            await waitFor(() => val('Licht.0.Anz.Ein') === false && val('Licht.0.Anz.Rest') === 50, 1000);
+            values['Licht.0.Einst.Dauer'] = 60;
+            await waitFor(() => val('Licht.0.Einst.Dauer') === 60, 1000);
+            values['Licht.0.Anz.Ein'] = true;
+            await waitFor(() => val('Licht.0.Anz.Ein') === true);
+            await sleep(600);
+        });
+
+        it('liest bei laufenden Änderungen weiter, aber begrenzt', async () => {
+            reads = [];
+            const leaf = engine.byId.get('Z.Licht.0.Anz.Ein');
+            for (let i = 0; i < 50; i++) {
+                engine._follow(leaf, false);
+                await sleep(4);
+            }
+            await sleep(600);
+            const count = reads.filter(r => r === 'Licht.0.Anz.Rest').length;
+            expect(count).to.be.within(3, 15);
+            expect(engine.follows.size).to.equal(0);
+        });
     });
 
     it('liest Einstellungen auf Wunsch auch im Takt', async () => {
@@ -165,7 +219,7 @@ describe('Lesearten gegen Test-Server', () => {
 
     it('zeigt in der Vorschau, was wie gelesen wird', async () => {
         const p = await engine.preview(adapter.config.selection);
-        expect(p.plan).to.deep.equal({ live: 3, poll: 5, demand: 2, unused: 4 });
+        expect(p.plan).to.deep.equal({ live: 3, medium: 0, poll: 5, demand: 2, unused: 4 });
     });
 
     it('hält bei Lesefehlern den letzten Wert, markiert ihn nach der Haltezeit und erholt sich', async () => {
