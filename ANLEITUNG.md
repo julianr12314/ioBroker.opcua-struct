@@ -1,11 +1,16 @@
-# Anleitung 0.6.0
+# Anleitung 0.7.0
 
 ## Update
 1. Admin → Adapter → „Aus eigener URL installieren“ → `https://github.com/julianr12314/ioBroker.opcua-struct`
 2. Instanz `opcua-struct.0` neu starten, falls sie nicht von selbst neu startet. Sie startet einmal zusätzlich, um die neuen Einstellungen zu ergänzen.
 3. Browser mit Strg+F5 neu laden.
 
-## Testen (neu in 0.6.0)
+## Testen (neu in 0.7.0)
+1. Im Log steht „Abgleich fertig: … überwacht, … mittel, … langsam, … bei Bedarf, … nicht benutzt“.
+2. Ein Licht in TIA oder am Wandtaster schalten: `Anz.Ein` und die Helligkeit (`Anz.Ist.Proz`) ändern sich in ioBroker innerhalb von etwa einer Sekunde.
+3. Ist das Schreiben für den DB angehakt: einen Befehl aus ioBroker schreiben, der Platz wird sofort nachgelesen.
+
+## Testen (aus 0.6.0)
 1. Im Log steht nach dem Start „Abgleich fertig: … überwacht, … im Takt, … bei Bedarf, … nicht benutzt“. `info.monitored` ist jetzt klein.
 2. Seite **OPC UA Struct**: „Alles jetzt lesen“ drücken. Danach stehen auch die Werte der nicht benutzten Plätze da.
 3. In TIA `Einst.Benutzt` am Zimmer und an einem Licht auf true setzen: nach höchstens etwa 10 s je Ebene liest der Adapter den Platz mit.
@@ -13,7 +18,7 @@
 5. Ein Licht schalten: `Anz.Ein` ändert sich sofort.
 
 ## Lesearten einstellen
-- Instanz-Einstellungen, Reiter **Lesen**: was kritisch ist, was Einstellungen sind, Kennung „Platz benutzt“, beide Takte.
+- Instanz-Einstellungen, Reiter **Lesen**: was kritisch ist, was Einstellungen sind, Kennung „Platz benutzt“, die Takte und die Zeiten fürs Nachlesen.
 - Muster sind Teile des Pfads, `*` steht für beliebige Zeichen in einem Teil: `Licht.*.Anz.Ein` trifft jedes Licht.
 - Ausnahmen: je Auswahl (Spalte „Lesen“) oder je Datenpunkt (Zahnrad, „Lesen“).
 

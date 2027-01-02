@@ -201,6 +201,21 @@
           },
           "xs": 12
         },
+        "mediumPatterns": {
+          "type": "text",
+          "newLine": true,
+          "minRows": 2,
+          "maxRows": 6,
+          "label": {
+            "de": "Mittlere Stufe, z. B. Helligkeit und Status",
+            "en": "Medium level, e.g. brightness and status"
+          },
+          "help": {
+            "de": "Gleiche Schreibweise wie oben. Was in keinem Feld steht, gehört zur langsamen Stufe.",
+            "en": "Same notation as above. Anything not listed belongs to the slow level."
+          },
+          "xs": 12
+        },
         "settingsPatterns": {
           "type": "text",
           "newLine": true,
@@ -230,11 +245,23 @@
           "xs": 12,
           "md": 4
         },
+        "mediumSeconds": {
+          "type": "number",
+          "label": {
+            "de": "Mittlere Stufe lesen alle (s)",
+            "en": "Read medium level every (s)"
+          },
+          "min": 1,
+          "max": 3600,
+          "default": 2,
+          "xs": 12,
+          "md": 4
+        },
         "pollSeconds": {
           "type": "number",
           "label": {
-            "de": "Übrige Werte lesen alle (s)",
-            "en": "Read other values every (s)"
+            "de": "Langsame Stufe lesen alle (s)",
+            "en": "Read slow level every (s)"
           },
           "min": 1,
           "max": 3600,
@@ -253,6 +280,35 @@
           "default": 0,
           "xs": 12,
           "md": 4
+        },
+        "followFirstMs": {
+          "type": "number",
+          "label": {
+            "de": "Nach Schreiben oder Schalten nachlesen nach (ms)",
+            "en": "Re-read after writing or switching after (ms)"
+          },
+          "min": 0,
+          "max": 10000,
+          "default": 100,
+          "xs": 12,
+          "md": 4,
+          "newLine": true
+        },
+        "followSecondMs": {
+          "type": "number",
+          "label": {
+            "de": "Und noch einmal nach (ms)",
+            "en": "And once more after (ms)"
+          },
+          "min": 0,
+          "max": 60000,
+          "default": 1000,
+          "xs": 12,
+          "md": 4,
+          "help": {
+            "de": "Frühestens nach Abtasten und Senden der Gruppe.",
+            "en": "Not before sampling and publishing of the group."
+          }
         }
       }
     },

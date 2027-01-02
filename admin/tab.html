@@ -156,9 +156,9 @@
       });
       sel.onchange = function () { s.group = sel.value; setDirty(); };
       var tdG = el('td'); tdG.appendChild(sel); tr.appendChild(tdG);
-      var rd = el('select', { title: T('Nach Regeln: Kritisches überwachen, Einstellungen bei Bedarf, Rest im Takt (Instanz-Einstellungen, Reiter Lesen)',
-        'By rules: monitor critical values, settings on demand, rest cyclically (instance settings, tab Reading)') });
-      [['', T('nach Regeln', 'by rules')], ['live', T('dauernd', 'monitored')], ['poll', T('im Takt', 'cyclic')], ['demand', T('bei Bedarf', 'on demand')]].forEach(function (m) {
+      var rd = el('select', { title: T('Nach Regeln: Kritisches überwachen, Einstellungen bei Bedarf, Rest mittel oder langsam (Instanz-Einstellungen, Reiter Lesen)',
+        'By rules: monitor critical values, settings on demand, rest medium or slow (instance settings, tab Reading)') });
+      [['', T('nach Regeln', 'by rules')], ['live', T('dauernd', 'monitored')], ['medium', T('mittel', 'medium')], ['poll', T('langsam', 'slow')], ['demand', T('bei Bedarf', 'on demand')]].forEach(function (m) {
         var o = el('option', { value: m[0] }, m[1]);
         if (m[0] === (s.read || '')) { o.selected = true; }
         rd.appendChild(o);
@@ -370,7 +370,7 @@
     ask('preview', { selection: selection }, 120000).then(function (r) {
       $('previewOut').textContent = r.count + T(' Datenpunkte, davon nur lesbar: ', ' data points, read only: ') + r.readOnly + '.';
       var list = el('div');
-      list.appendChild(el('div', {}, T('Dauernd überwacht: ', 'Monitored: ') + r.plan.live + T(', im Takt: ', ', cyclic: ') + r.plan.poll +
+      list.appendChild(el('div', {}, T('Dauernd überwacht: ', 'Monitored: ') + r.plan.live + T(', mittel: ', ', medium: ') + r.plan.medium + T(', langsam: ', ', slow: ') + r.plan.poll +
         T(', bei Bedarf: ', ', on demand: ') + r.plan.demand + T(', nicht benutzt: ', ', not in use: ') + r.plan.unused + '.'));
       r.sample.forEach(function (s) { list.appendChild(el('div', {}, 'vars.' + s)); });
       if (r.count > r.sample.length) { list.appendChild(el('div', {}, '…')); }

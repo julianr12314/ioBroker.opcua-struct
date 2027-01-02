@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 (2027-01-02)
+
+- Neu: Nach jedem Schreiben liest der Adapter den ganzen Platz sofort nach (100 ms) und kurz danach noch einmal (1 s, frühestens nach Abtasten und Senden der Gruppe). Beide Zeiten sind einstellbar.
+- Neu: Dasselbe, wenn sich ein überwachter Wert in der S7 ändert, zum Beispiel durch den Wandtaster. Helligkeit und Farbtemperatur kommen so gleich mit.
+- Neu: Stufe „mittel“, Standard alle 2 s, für Helligkeit, Farbtemperatur und Status. Zuordnung und Zeit sind einstellbar (Reiter „Lesen“), auch je Auswahl und je Datenpunkt.
+- Geändert: Der bisherige 10-s-Takt heißt jetzt „langsam“. Werte, die die S7 wegen voller Grenze nicht überwacht, werden im mittleren Takt gelesen.
+
 ## 0.6.0 (2027-01-02)
 
 - Neu: Dauernd überwacht wird nur noch Kritisches. Startwert: Störung und Warnung, Ein/Aus der Lichter, Rollo-Stellung, Kontakte (Tür und Fenster) und Schloss. Die Liste ist einstellbar (Instanz-Einstellungen, Reiter „Lesen“).
